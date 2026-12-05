@@ -75,24 +75,34 @@ def test_scenario_to_dict():
     assert d == {"Rs": 32e9, "sps": 2, "wavelength": 1550e-9, "rolloff": 0.1, "fs": 64e9, "Ts": 1 / 64e9}
 
 
-def test_hardware_params_are_provisional():
+def test_hardware_params_decision_38():
+    """Decisión 38 (05/12/2026): 12 muestras por ciclo y por polarización, 184,32 MHz,
+    (L, V) = (128, 32) con FFT de 16 carriles; ya no es provisorio."""
     hw = HardwareParams()
-    assert hw.provisional
-    assert (hw.P, hw.f_clk, hw.N_CD) == (1, None, 2048)
+    assert not hw.provisional
+    assert (hw.P, hw.f_clk, hw.L_CD, hw.V_CD) == (12, 184.32e6, 128, 32)
+    assert (hw.M_CD, hw.P_FFT) == (96, 16)
+    assert hw.rate == pytest.approx(2.21184e9)  # ≈ 1/32,6 de 72 GS/s
+    assert HardwareParams.F_CLK_ALT == 375e6  # alternativa documentada (cierra en D2.2, D2.10, D2.13)
+    assert hw.to_dict()["P_FFT"] == 16
 
 
-def test_hardware_params_N_CD_values():
-    """Decisión 30: N_CD es de síntesis, solo 512 o 2048."""
+def test_hardware_params_cd_versions():
+    """(L, V) de síntesis: 38 vigente, 36 alternativa y las de V = L/2 de la decisión 30."""
+    assert HardwareParams.CD_VERSIONS == ((128, 32), (256, 64), (1024, 512), (4096, 2048))
     assert HardwareParams.N_CD_VALUES == (512, 2048)
-    assert HardwareParams(N_CD=512).N_CD == 512
-    assert not hasattr(HardwareParams(), "N_max")
+    assert HardwareParams(L_CD=256, V_CD=64).P_FFT == 16
+    assert HardwareParams(P=1, L_CD=4096, V_CD=2048).P_FFT == 2
+    assert not hasattr(HardwareParams(), "N_max") and not hasattr(HardwareParams(), "N_CD")
 
 
 @pytest.mark.parametrize(
     "kwargs",
-    [{"P": 3}, {"P": 0}, {"N_CD": 1024}, {"N_CD": 128}, {"N_CD": 4096}, {"N_CD": 1000}, {"f_clk": -1.0}],
+    [{"P": 0}, {"P": 5}, {"P": 12.0}, {"L_CD": 128, "V_CD": 64}, {"L_CD": 512, "V_CD": 128},
+     {"L_CD": 4096, "V_CD": 2048}, {"f_clk": -1.0}],
 )
 def test_hardware_params_reject_invalid(kwargs):
+    """P tiene que llenar un número entero de carriles que divida L (12 con (4096, 2048) da 24)."""
     with pytest.raises(ValueError):
         HardwareParams(**kwargs)
 

@@ -1,9 +1,11 @@
 """Réplica bit a bit de la CD en punto fijo (paso C3.2.2 de GUIA_ISI_CD.md).
 
 Cadena (decisión 31): FFT DIF radix-2² → ×H̄ en orden bit invertido → IFFT DIT,
-sin reordenamiento, dentro de un overlap-save con L = 2N. Especificación: PDF de
-arquitectura de la FFT, secciones "Descomposición por etapas" y "Aritmética bit
-a bit". Este módulo la implementa tal cual; no la rediseña.
+sin reordenamiento, dentro de un overlap-save con FFT de L puntos y V de
+solapamiento: (L, V) = (128, 32) por defecto (decisiones 36 y 38); con V = None,
+V = L/2 (decisión 30). Especificación: PDF de arquitectura de la FFT, secciones
+"Descomposición por etapas" y "Aritmética bit a bit". Este módulo la implementa
+tal cual; no la rediseña. Con L = 128 (log₂L impar) la primera etapa es una R2.
 
 Etapas (``fft_stages``): si log₂L es impar, primero una R2 suelta; después pares
 BF2I + BF2II hasta 4 puntos. Cada etapa es (tipo, d, M), con M = 2d en I y R2 y
@@ -20,7 +22,8 @@ mariposa y, en BF2II, ×(+j) donde q ≥ 3M/4. Entra en bit invertido, sale en o
 natural y no divide por L. El producto por H̄ en la posición p usa H̄[bitrev(p)]
 (``hbar_permuted``, la tabla que carga el host).
 
-Aritmética (``CdFixedConfig``, decisión 32):
+Aritmética (``CdFixedConfig``; anchos por defecto de la decisión 36, W_d = 17 y
+W_t = W_c = 12; los de la decisión 32, con ``CdFixedConfig.decision32()``):
   - entrada ``<W_in, 1>`` (ADC) → datos ``<W_d, 2>`` por extensión de signo, exacta;
   - mariposa: a ± b exacto con W_d + 1 bits, desplazamiento de s bits como cambio
     exacto de escala y un solo redondeo a W_d (``AC_RND_CONV``) con ``AC_SAT``;
@@ -48,7 +51,7 @@ from ..config import HardwareParams
 from ..quantization import to_int
 from .integer import ROUNDINGS, round_shift, saturate_int
 
-L_MAX = 4096  # tamaño de la tabla de twiddles (N_CD = 2048, decisión 30)
+L_MAX = 4096  # tamaño de la tabla de twiddles (sirve para todas las versiones, hasta L = 4096)
 _W_PROD_MAX = 62  # productos y sumas en int64
 
 
@@ -148,11 +151,18 @@ def hbar_permuted(Hbar, W_h: int = 18, rounding: str = "half_up") -> tuple[np.nd
 # --------------------------------------------------------------------------
 @dataclass(frozen=True)
 class CdFixedConfig:
-    """Formatos y modos de la cadena (decisión 32). ``s_f``/``s_i`` None = ``scaling_default(L)``."""
+    """Formatos y modos de la cadena. ``s_f``/``s_i`` None = ``scaling_default(L)``.
+
+    Por defecto, los anchos de la decisión 36 (vigente con la 38): datos
+    ``<17, 2>`` y twiddles ``<12, 1>`` (W_c). H̄ sigue en ``<18, 1>`` y la entrada
+    y la salida en 14 bits (``<14, 1>`` y ``<14, 2>``, decisión 32, en revisión
+    por el documento común: Q1.15). ``decision32()`` da los de C3.2 (W_d = 20,
+    W_t = 18), con los que se confirmó la réplica para N_CD = 512 y 2048.
+    """
 
     W_in: int = 14
-    W_d: int = 20
-    W_t: int = 18
+    W_d: int = 17
+    W_t: int = 12
     W_h: int = 18
     W_out: int = 14
     I_out: int = 2
@@ -172,6 +182,11 @@ class CdFixedConfig:
         for r in (self.in_rounding, self.bf_rounding, self.mul_rounding, self.table_rounding, self.out_rounding):
             if r not in ROUNDINGS:
                 raise ValueError(f"CdFixedConfig: redondeo inválido {r!r}")
+
+    @classmethod
+    def decision32(cls, **kw) -> CdFixedConfig:
+        """Anchos de partida de la decisión 32 (C3.2): W_d = 20, W_t = 18."""
+        return cls(**{"W_d": 20, "W_t": 18, **kw})
 
     def shifts(self, L: int) -> tuple[tuple[int, ...], tuple[int, ...]]:
         s_f, s_i = scaling_default(L)
@@ -364,7 +379,7 @@ class CdFixedResult:
     """Salida de ``cd_overlap_save_fixed``.
 
     - y: salida al DAC, valores en la grilla de ``<W_out, I_out>``; forma (nb·N,),
-      retrasada N/2 como ``cd_overlap_save``.
+      N = L − V, retrasada V/2 como ``cd_overlap_save``.
     - codes: (k_I, k_Q) de la salida.
     - y_internal: salida de la IFFT antes del DAC, en la grilla de ``<W_d, 2>``.
     - saturations: por punto: "in" (ADC), "fft", "hbar", "ifft" y "out" (DAC).
@@ -381,33 +396,46 @@ class CdFixedResult:
     stage_saturations: list = field(default_factory=list)
 
 
-def _frames(x, N):
+def _frames(x, L, V):
+    """Tramas (nb, L): V muestras de la trama anterior y N = L − V nuevas (la primera, con V ceros)."""
+    N = L - V
     n = x.shape[-1]
     nb = -(-n // N)
-    xz = np.pad(x, (N, nb * N - n))
-    return xz[np.arange(nb)[:, None] * N + np.arange(2 * N)], nb
+    xz = np.pad(x, (V, nb * N - n))
+    return xz[np.arange(nb)[:, None] * N + np.arange(L)], nb
 
 
-def cd_overlap_save_fixed(x, Hbar, cfg: CdFixedConfig = CdFixedConfig(), trace: bool = False) -> CdFixedResult:
+def _version(L: int, V: int | None) -> int:
+    """V de la versión (L, V) del hardware; None -> L/2 (decisión 30). ValueError si no existe."""
+    V = L // 2 if V is None else V
+    if (L, V) not in HardwareParams.CD_VERSIONS:
+        raise ValueError(f"cd_overlap_save_fixed: (L, V) tiene que ser uno de {HardwareParams.CD_VERSIONS}: {(L, V)}")
+    return V
+
+
+def cd_overlap_save_fixed(x, Hbar, cfg: CdFixedConfig = CdFixedConfig(), trace: bool = False,
+                          V: int | None = None) -> CdFixedResult:
     """Overlap-save bit a bit: ADC → FFT DIF → ×H̄ (bit invertido) → IFFT DIT → DAC.
 
     - x: señal 1-D compleja, escalada al rango de ``<W_in, 1>`` (decisión 34: pico 0,95).
-    - Hbar: filtro de ``cd_hbar`` (orden de np.fft, 2N puntos); se cuantiza y permuta
-      con ``hbar_permuted``. N tiene que ser una versión del hardware (512 o 2048,
-      decisión 30): ninguna usa la etapa R2, que solo aparece con log₂L impar. Las
-      transformadas sueltas (``fft_dif_fixed``, ``ifft_dit_fixed``) aceptan cualquier L.
-    - cfg: formatos, modos y escalado.
+    - Hbar: filtro de ``cd_hbar`` con el mismo V (orden de np.fft, L puntos); se
+      cuantiza y permuta con ``hbar_permuted``.
+    - cfg: formatos, modos y escalado (por defecto, los anchos de la decisión 36).
     - trace: guarda la salida de cada etapa (para ``stage_errors``).
-    - return: ``CdFixedResult``; la salida tiene la forma de ``cd_overlap_save``.
+    - V: solapamiento; (L, V) tiene que ser una versión del hardware
+      (``HardwareParams.CD_VERSIONS``): (128, 32) vigente (decisión 38; su FFT
+      empieza con una R2), (256, 64), o las de la decisión 30 con V = None
+      (V = L/2: L = 1024 y 4096). Las transformadas sueltas (``fft_dif_fixed``,
+      ``ifft_dit_fixed``) aceptan cualquier L.
+    - return: ``CdFixedResult``; la salida tiene la forma de ``cd_overlap_save``
+      con el mismo V.
     """
     x = np.asarray(x, dtype=complex)
     Hbar = np.asarray(Hbar, dtype=complex)
     if x.ndim != 1:
         raise ValueError(f"cd_overlap_save_fixed: x tiene que ser 1-D: {x.shape}")
     L = Hbar.size
-    N = L // 2
-    if N not in HardwareParams.N_CD_VALUES or L != 2 * N:
-        raise ValueError(f"cd_overlap_save_fixed: N = L/2 tiene que ser uno de {HardwareParams.N_CD_VALUES} (decisión 30): L = {L}")
+    V = _version(L, V)
     s_f, s_i = cfg.shifts(L)
     F_in, F_d, F_out = cfg.W_in - 1, cfg.W_d - 2, cfg.W_out - cfg.I_out
     sat = {}
@@ -416,8 +444,8 @@ def cd_overlap_save_fixed(x, Hbar, cfg: CdFixedConfig = CdFixedConfig(), trace: 
     xr, xi = to_int(x, cfg.W_in, 1, rounding=cfg.in_rounding)
     wr_, wi_ = to_int(x, cfg.W_in + 16, 17, rounding=cfg.in_rounding)  # mismo paso, sin saturar
     sat["in"] = int(np.count_nonzero(wr_ != xr) + np.count_nonzero(wi_ != xi))
-    fr, nb = _frames(xr, N)
-    fi, _ = _frames(xi, N)
+    fr, nb = _frames(xr, L, V)
+    fi, _ = _frames(xi, L, V)
     z = (fr << (F_d - F_in), fi << (F_d - F_in))
 
     rec, stage_sat = [], []
@@ -440,7 +468,7 @@ def cd_overlap_save_fixed(x, Hbar, cfg: CdFixedConfig = CdFixedConfig(), trace: 
     z = _transform(z, L, ar, s_i, inverse=True, record=record, prefix="ifft")
     sat["ifft"] = ar.saturations - n0
 
-    yr, yi = z[0][:, N:].reshape(-1), z[1][:, N:].reshape(-1)
+    yr, yi = z[0][:, V:].reshape(-1), z[1][:, V:].reshape(-1)
     y_internal = (yr + 1j * yi) * 2.0**-F_d
     # DAC: <W_out, I_out> con un solo redondeo y saturación
     if F_out <= F_d:
@@ -454,7 +482,7 @@ def cd_overlap_save_fixed(x, Hbar, cfg: CdFixedConfig = CdFixedConfig(), trace: 
     return CdFixedResult(y=y, codes=(orr, oi), y_internal=y_internal, saturations=sat, trace=rec, stage_saturations=stage_sat)
 
 
-def stage_errors(x, Hbar, cfg: CdFixedConfig = CdFixedConfig()) -> list[tuple[str, float, int]]:
+def stage_errors(x, Hbar, cfg: CdFixedConfig = CdFixedConfig(), V: int | None = None) -> list[tuple[str, float, int]]:
     """Error acumulado después de cada etapa: (nombre, NRMSE, saturaciones de la etapa).
 
     Compara la réplica bit a bit con el mismo grafo en flotante (twiddles y H̄
@@ -464,13 +492,13 @@ def stage_errors(x, Hbar, cfg: CdFixedConfig = CdFixedConfig()) -> list[tuple[st
     x = np.asarray(x, dtype=complex)
     Hbar = np.asarray(Hbar, dtype=complex)
     L = Hbar.size
-    N = L // 2
+    V = _version(L, V)
     s_f, s_i = cfg.shifts(L)
-    res = cd_overlap_save_fixed(x, Hbar, cfg, trace=True)
+    res = cd_overlap_save_fixed(x, Hbar, cfg, trace=True, V=V)
     F_in = cfg.W_in - 1
     xr, xi = to_int(x, cfg.W_in, 1, rounding=cfg.in_rounding)
-    fr, _ = _frames(xr, N)
-    fi, _ = _frames(xi, N)
+    fr, _ = _frames(xr, L, V)
+    fi, _ = _frames(xi, L, V)
     zf = (fr + 1j * fi) * 2.0**-F_in
     ref = []
 

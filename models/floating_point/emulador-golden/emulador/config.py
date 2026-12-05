@@ -22,9 +22,9 @@ QUIÉN USA CADA ELEMENTO (explicado en notebooks/00_escenario_y_convenciones.ipy
   - Scenario       : el canal (Rs, sps, lambda, roll-off -> fs, Ts). Lo usan los
                      perfiles de ISI (B = B_rel·Rs), la CD (R, N), los estímulos,
                      el receptor y los meta.json de los vectores exportados.
-  - HardwareParams : la implementación (P, f_clk, N_CD), separada del canal
-                     porque un mismo canal admite distinto hardware. Lo usan cd_N
-                     y el modelo bit a bit.
+  - HardwareParams : la implementación (P, f_clk, (L, V) de la CD), separada del
+                     canal porque un mismo canal admite distinto hardware. Lo usan
+                     el chequeo de la CD (cd_os_check) y el modelo bit a bit.
 """
 from __future__ import annotations
 
@@ -156,31 +156,68 @@ class Scenario:
 @dataclass(frozen=True)
 class HardwareParams:
     """Parámetros del hardware, separados del escenario (describen la
-    implementación, no el canal). GUIA_ISI_CD.md §1, decisión 7.
+    implementación, no el canal). GUIA_ISI_CD.md §1, decisiones 7, 36 y 38.
 
-    P y f_clk son PROVISORIOS (placa ZCU208 confirmada; P y f_clk sin definir).
+    Decididos con el equipo el 05/12/2026 (decisión 38):
 
-    P     : muestras por ciclo de la FFT radix-2^2 (potencia de 2).
-    f_clk : frecuencia de reloj [Hz]; None mientras no esté definida.
-    N_CD  : tamaño de bloque del overlap-save de la CD (FFT de L = 2·N_CD).
-            Es un parámetro de SÍNTESIS (dos versiones del hardware), fijo en
-            ejecución: en ejecución solo cambia H̄. Solo 512 o 2048 (decisión 30).
+    P     : muestras complejas por ciclo y por polarización en la interfaz común
+            de todos los bloques (12 por canal real XI, XQ, YI, YQ: 48 valores
+            reales por ciclo). Reemplaza las 192 del documento común y la
+            propuesta anterior de 48.
+    f_clk : reloj del punto fijo y de la implementación, 184,32 MHz
+            (P·f_clk = 2,21184 GS/s por polarización). ``F_CLK_ALT`` = 375 MHz
+            queda documentado como factible: toda la caracterización en Vivado
+            (D2.2, D2.10, D2.13) cierra a 2,667 ns.
+    L_CD, V_CD : overlap-save de la CD, FFT de L puntos con V de solapamiento
+            (L − V = 96 muestras nuevas por bloque, 8 ciclos por bloque). Es de
+            SÍNTESIS, fijo en ejecución: en ejecución solo cambia H̄. Versiones
+            admitidas (``CD_VERSIONS``): (128, 32) vigente; (256, 64), alternativa
+            documentada (decisión 36); (1024, 512) y (4096, 2048), las de V = L/2
+            de la decisión 30 (superada por la 38; se conservan para los
+            escenarios largos de los hitos 3 a 5 y la réplica de C3.2).
+    provisional : False desde la decisión 38 (antes, P y f_clk provisorios).
+
+    Derivados: ``M_CD`` = L − V (muestras nuevas por bloque), ``P_FFT`` =
+    P·L/(L − V) (carriles de la FFT: 16) y ``rate`` = P·f_clk.
     """
 
-    N_CD_VALUES: ClassVar[tuple[int, ...]] = (512, 2048)
+    CD_VERSIONS: ClassVar[tuple[tuple[int, int], ...]] = ((128, 32), (256, 64), (1024, 512), (4096, 2048))
+    N_CD_VALUES: ClassVar[tuple[int, ...]] = (512, 2048)  # decisión 30 (V = N = L/2), superada por la 38
+    F_CLK_ALT: ClassVar[float] = 375e6
 
-    P: int = 1
-    f_clk: float | None = None
-    N_CD: int = 2048
-    provisional: bool = True
+    P: int = 12
+    f_clk: float | None = 184.32e6
+    L_CD: int = 128
+    V_CD: int = 32
+    provisional: bool = False
 
     def __post_init__(self):
-        if self.P < 1 or self.P & (self.P - 1):
-            raise ValueError(f"P debe ser una potencia de 2: {self.P!r}")
-        if self.N_CD not in self.N_CD_VALUES:
-            raise ValueError(f"N_CD debe ser uno de {self.N_CD_VALUES}: {self.N_CD!r}")
+        if isinstance(self.P, bool) or not isinstance(self.P, int) or self.P < 1:
+            raise ValueError(f"P debe ser un entero >= 1: {self.P!r}")
+        if (self.L_CD, self.V_CD) not in self.CD_VERSIONS:
+            raise ValueError(f"(L_CD, V_CD) debe ser uno de {self.CD_VERSIONS}: {(self.L_CD, self.V_CD)!r}")
+        if (self.P * self.L_CD) % self.M_CD or self.L_CD % self.P_FFT:
+            raise ValueError(
+                f"P = {self.P} no llena un número entero de carriles de la FFT que divida L = {self.L_CD} "
+                f"(P·L/(L − V) = {self.P * self.L_CD / self.M_CD:g})"
+            )
         if self.f_clk is not None and self.f_clk <= 0:
             raise ValueError(f"f_clk debe ser positiva: {self.f_clk!r}")
 
+    @property
+    def M_CD(self) -> int:
+        """Muestras nuevas por bloque del overlap-save, L − V."""
+        return self.L_CD - self.V_CD
+
+    @property
+    def P_FFT(self) -> int:
+        """Carriles de la FFT de la CD: P·L/(L − V) (16 con la decisión 38)."""
+        return self.P * self.L_CD // self.M_CD
+
+    @property
+    def rate(self) -> float | None:
+        """Muestras por segundo y por polarización, P·f_clk (None sin reloj)."""
+        return None if self.f_clk is None else self.P * self.f_clk
+
     def to_dict(self) -> dict:
-        return asdict(self)
+        return {**asdict(self), "M_CD": self.M_CD, "P_FFT": self.P_FFT, "rate": self.rate}

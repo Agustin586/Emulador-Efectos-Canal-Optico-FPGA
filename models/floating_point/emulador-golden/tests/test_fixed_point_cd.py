@@ -21,6 +21,7 @@ from emulador.fixed_point.cd_fft import (
     ifft_dit_fixed,
     ifft_dit_float,
     scaling_default,
+    stage_errors,
     twiddle_exponents,
     twiddle_table,
 )
@@ -316,15 +317,48 @@ def test_wide_fft_without_shifts_matches_numpy():
     assert nrmse(X, ref) < 1e-5
 
 
-def test_default_formats_internal_error_and_no_saturation():
-    """Formatos de la decisión 32: error interno chico y sin saturaciones con una señal tipo ruido."""
+def test_decision32_formats_internal_error_and_no_saturation():
+    """Formatos de la decisión 32 (C3.2, N_CD = 2048): error interno chico y sin saturaciones con ruido."""
     blk = ChromaticDispersion(fs=288e9, length_km=10, N=2048)
     x = quantize(_noise(8 * 2048, seed=3), 14, 1)
-    res = cd_overlap_save_fixed(x, blk.Hbar)
+    res = cd_overlap_save_fixed(x, blk.Hbar, CdFixedConfig.decision32())
     e = nrmse(res.y_internal, cd_overlap_save(x, blk.Hbar))
     assert 1e-6 < e < 1e-4
     assert res.saturations == {"in": 0, "fft": 0, "hbar": 0, "ifft": 0, "out": 0}
     assert np.array_equal(res.y, quantize(res.y_internal, 14, 2))
+
+
+def test_default_config_is_decision_36():
+    """Anchos por defecto de la decisión 36 (vigente con la 38): W_d = 17, W_c = W_t = 12; H̄ en 18 bits."""
+    cfg = CdFixedConfig()
+    assert (cfg.W_in, cfg.W_d, cfg.W_t, cfg.W_h, cfg.W_out, cfg.I_out) == (14, 17, 12, 18, 14, 2)
+    c32 = CdFixedConfig.decision32()
+    assert (c32.W_d, c32.W_t, c32.W_h) == (20, 18, 18)
+    assert CdFixedConfig.decision32(W_in=16).W_in == 16
+
+
+@pytest.mark.parametrize("cd_ps_nm, seed", [(0, 0), (100, 1), (200, 2)])
+def test_decision36_default_block_sqnr(cd_ps_nm, seed):
+    """Bloque por defecto (128, 32) a 72 GS/s con los anchos por defecto (17, 12): SQNR interna
+    ≥ 60 dB contra el mismo overlap-save en flotante (decisión 27; T-E11d del notebook 09: ≥ 67 dB)."""
+    blk = ChromaticDispersion(fs=72e9, length_km=cd_ps_nm / 17)
+    x = quantize(_noise(40 * 96 + 11, seed=seed), 14, 1)
+    res = cd_overlap_save_fixed(x, blk.Hbar, V=blk.V)
+    ref = cd_overlap_save(x, blk.Hbar, blk.V)
+    assert res.y.shape == ref.shape == (41 * 96,)
+    sqnr = 10 * np.log10(np.sum(np.abs(ref) ** 2) / np.sum(np.abs(res.y_internal - ref) ** 2))
+    assert sqnr >= 60
+    assert sum(res.saturations.values()) == 0
+    assert np.array_equal(res.y[: x.size], quantize(res.y_internal, 14, 2)[: x.size])
+
+
+def test_decision36_trace_starts_with_r2():
+    """L = 128 tiene log₂L impar: la FFT empieza con una R2 (7 etapas)."""
+    blk = ChromaticDispersion(fs=72e9, length_km=5.0)
+    res = cd_overlap_save_fixed(_noise(500), blk.Hbar, trace=True, V=32)
+    assert fft_stages(128)[0] == Stage("R2", 64, 128)
+    assert [k for k, _ in res.trace] == [f"fft {i}" for i in range(7)] + ["hbar"] + [f"ifft {i}" for i in range(7)]
+    assert len(stage_errors(_noise(500), blk.Hbar, V=32)) == 15
 
 
 def test_saturation_counters_by_transform():
@@ -363,12 +397,21 @@ def test_trace_has_one_entry_per_stage():
 
 @pytest.mark.parametrize("N", [256, 1024, 4096])
 def test_overlap_save_rejects_N_outside_hardware_versions(N):
-    """Solo N_CD ∈ {512, 2048} (decisión 30); ninguna de las dos usa la R2 (L = 1024 y 4096)."""
+    """Con V = None (V = L/2, decisión 30) solo N_CD ∈ {512, 2048} (L = 1024 y 4096)."""
     Hbar = np.exp(1j * np.linspace(0, 1, 2 * N))
     with pytest.raises(ValueError):
         cd_overlap_save_fixed(_noise(4 * N), Hbar)
 
 
-def test_hardware_versions_have_no_r2_stage():
+@pytest.mark.parametrize("L, V", [(128, 64), (128, None), (256, 32), (512, 128)])
+def test_overlap_save_rejects_LV_outside_hardware_versions(L, V):
+    """Solo las versiones de HardwareParams.CD_VERSIONS: (128, 32), (256, 64), (1024, 512), (4096, 2048)."""
+    Hbar = np.exp(1j * np.linspace(0, 1, L))
+    with pytest.raises(ValueError):
+        cd_overlap_save_fixed(_noise(4 * L), Hbar, V=V)
+
+
+def test_decision30_versions_have_no_r2_stage():
+    """Las versiones de V = L/2 (decisión 30) no usan la R2; la (128, 32) vigente sí (ver arriba)."""
     for N in (512, 2048):
         assert all(st.kind != "R2" for st in fft_stages(2 * N))

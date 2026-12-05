@@ -7,6 +7,7 @@ from emulador.cd import (
     beta3_residual,
     betas,
     cd_N,
+    cd_os_check,
     cd_R,
     cd_hbar,
     cd_overlap_save,
@@ -179,9 +180,38 @@ def test_cd_N_table(z_km, N_CD, ok):
             cd_N(R, N_CD)
 
 
-def test_cd_N_default_is_hardware_params():
-    assert cd_N(1) == HardwareParams().N_CD == 2048
+def test_cd_N_default_is_decision_30():
+    """cd_N es el chequeo de la decisión 30 (superada por la 38): por defecto N_CD = 2048."""
+    assert cd_N(1) == 2048
     assert cd_N(cd_R(FS, D, LAM, 100 * KM)) == 2048  # N no depende de R
+
+
+def test_cd_os_check_default_is_hardware_params():
+    """Decisión 38: por defecto (L, V) = (128, 32) de HardwareParams; R <= V (R siempre impar)."""
+    hw = HardwareParams()
+    assert cd_os_check(1) == (hw.L_CD, hw.V_CD) == (128, 32)
+    assert cd_os_check(31) == (128, 32)
+    with pytest.raises(ValueError):
+        cd_os_check(33)
+    # 72 GS/s, 1550 nm: 200 ps/nm (borde del rango, decisión 35) da R = 9
+    assert cd_R(72e9, D, LAM, 200 / 17 * KM) == 9
+    assert cd_os_check(cd_R(72e9, D, LAM, 200 / 17 * KM)) == (128, 32)
+
+
+@pytest.mark.parametrize("L, V, R, ok", [(256, 64, 63, True), (256, 64, 65, False), (1024, 512, 511, True),
+                                         (4096, 2048, 2049, False)])
+def test_cd_os_check_versions(L, V, R, ok):
+    if ok:
+        assert cd_os_check(R, L, V) == (L, V)
+    else:
+        with pytest.raises(ValueError):
+            cd_os_check(R, L, V)
+
+
+@pytest.mark.parametrize("L, V", [(128, 64), (512, 128), (2048, 1024), (128, None), (None, 32)])
+def test_cd_os_check_rejects_invalid_versions(L, V):
+    with pytest.raises(ValueError):
+        cd_os_check(1, L, V)
 
 
 def test_cd_summary_table_15():
@@ -191,7 +221,7 @@ def test_cd_summary_table_15():
     assert s["beta3_ps3_km"] == pytest.approx(0.13, rel=0.03)
     assert s["gd_slope_ps_GHz"] == pytest.approx(-13.6, rel=0.01)
     assert s["R"] == 55
-    assert s["N_fits_hw"] is True
+    assert s["N_fits_hw"] is False  # R = 55 > V = 32 (decisión 38: hasta 200 ps/nm; esto es 1700 ps/nm)
     assert s["L_D_km"] == pytest.approx(45, rel=0.01)
     assert s["Dz_ps_nm"] == pytest.approx(1700)
 
@@ -199,10 +229,13 @@ def test_cd_summary_table_15():
 def test_cd_summary_S0_and_worst_case():
     s = cd_summary(Scenario(), D, 100 * KM)
     assert s["beta3_ps3_km"] == 0.0
-    # PDF Tabla 14, peor caso: D = 23 ps/(nm·km), 2000 km, 64 GSa/s -> R = 1509 <= N_CD = 2048
+    # PDF Tabla 14, peor caso: D = 23 ps/(nm·km), 2000 km, 64 GSa/s -> R = 1509: entraba en N_CD = 2048
+    # (decisión 30), no en V = 32 (decisión 38)
     s = cd_summary(Scenario(), D_si(23.0), 2000 * KM)
     assert s["R"] == 1509 and "N" not in s
-    assert s["N_fits_hw"] is True
+    assert s["N_fits_hw"] is False
+    # 72 GS/s y 200 ps/nm (rango de la decisión 35): R = 9 entra en V = 32
+    assert cd_summary(Scenario(Rs=60e9, sps=1.2), D, 200 / 17 * KM)["N_fits_hw"] is True
 
 
 def test_cd_summary_N_beyond_hw():
@@ -381,6 +414,58 @@ def test_overlap_save_two_polarizations():
         assert np.max(np.abs(y[p] - cd_overlap_save(x[p], Hbar))) < 1e-12
 
 
+def test_hbar_with_overlap_V():
+    """Decisión 36/38: H̄ de L = N + V puntos con el corrimiento exp(-j2πk(V/2)/L)."""
+    N, V, z = 96, 32, 10 * KM
+    Hbar = cd_hbar(N, 72e9, D, LAM, z, S=S, V=V)
+    L = N + V
+    assert Hbar.shape == (L,)
+    k = np.fft.fftfreq(L) * L
+    expected = cd_transfer(L, 72e9, D, LAM, z, S=S) * np.exp(-2j * np.pi * k * (V / 2) / L)
+    assert np.max(np.abs(Hbar - expected)) < TOL
+    # V = None es V = N (decisión 30), el mismo H̄ de antes
+    assert np.array_equal(cd_hbar(256, FS, D, LAM, z), cd_hbar(256, FS, D, LAM, z, V=256))
+
+
+@pytest.mark.parametrize("N, V", [(96, 31), (96, 0), (0, 32), (95, None)])
+def test_hbar_rejects_invalid_overlap(N, V):
+    with pytest.raises(ValueError):
+        cd_hbar(N, FS, D, LAM, 0.0, V=V)
+
+
+def test_overlap_save_V_zero_length_is_pure_delay():
+    """(128, 32) con z = 0: retardo puro de V/2 = 16 muestras; salida de nb·96 muestras."""
+    x = _noise(1000)
+    y = cd_overlap_save(x, cd_hbar(96, 72e9, D, LAM, 0.0, V=32), V=32)
+    assert y.size == 11 * 96
+    assert np.max(np.abs(y[:16])) < 1e-12
+    assert np.max(np.abs(y[16 : 16 + x.size] - x)) < 1e-12
+
+
+def test_overlap_save_V_none_is_half():
+    """V = None en cd_overlap_save es L/2: las llamadas de la decisión 30 dan lo mismo que antes."""
+    Hbar = cd_hbar(256, FS, D, LAM, 300 * KM)
+    x = _noise(3000, seed=2)
+    assert np.array_equal(cd_overlap_save(x, Hbar), cd_overlap_save(x, Hbar, V=256))
+    with pytest.raises(ValueError):
+        cd_overlap_save(x, Hbar, V=511)
+
+
+@pytest.mark.parametrize("cd_ps_nm", [10, 100, 200])
+def test_overlap_save_128_32_against_reference(cd_ps_nm):
+    """Decisión 36/38 a 72 GS/s: (128, 32) cumple la tolerancia 1e-2 (decisión 27) hasta 200 ps/nm.
+
+    Ruido blanco (toda la banda, peor caso del método); E3/E12 del notebook 09 dan 2,5e-3 a
+    200 ps/nm con la señal común.
+    """
+    z = cd_ps_nm / 17 * KM
+    x = _noise(20_000, seed=cd_ps_nm)
+    y = cd_overlap_save(x, cd_hbar(96, 72e9, D, LAM, z, S=S, V=32), V=32)
+    r = cd_reference(x, 72e9, D, LAM, z, S=S)
+    m = x.size - 256
+    assert nrmse(y[16 : 16 + m], r[:m]) < 1e-2
+
+
 def test_overlap_save_impulse_is_centered_chirp():
     """Un impulso en n0 sale como el chirp centrado en n0 + N/2 (β₃ = 0: simétrico en módulo)."""
     N, z, n0 = 512, 400 * KM, 100
@@ -395,53 +480,71 @@ def test_overlap_save_impulse_is_centered_chirp():
 # Bloque ChromaticDispersion (B3.2)
 # --------------------------------------------------------------------------
 def test_block_default_is_identity():
-    """length_km = 0: H̄ es un retardo puro de N/2 y process lo descuenta."""
+    """length_km = 0: H̄ es un retardo puro de V/2 y process lo descuenta.
+
+    Por defecto (L, V) = (128, 32) (decisión 38): N = 96 nuevas por trama, retardo 16.
+    """
     x = _qam()
     blk = ChromaticDispersion()
-    assert blk.N == 2048 and blk.delay_samples == 1024
-    assert nrmse(blk(x), x) < 1e-13  # redondeo de la FFT de L = 4096 (medido 5e-14)
+    assert (blk.L, blk.V, blk.N, blk.delay_samples) == (128, 32, 96, 16)
+    assert nrmse(blk(x), x) < 1e-13  # redondeo de la FFT de L = 128
+    assert nrmse(ChromaticDispersion(N=2048)(x), x) < 1e-13  # decisión 30: L = 4096 (medido 5e-14)
+
+
+def test_block_default_decision_38_at_72gsps():
+    """72 GS/s, 10 km de SSMF (170 ps/nm, dentro del rango de la decisión 35): (128, 32) por defecto."""
+    blk = ChromaticDispersion(fs=72e9, length_km=10.0, S_ps_nm2_km=0.057)
+    c = blk.coefficients()
+    assert (c["L"], c["V"], c["N"]) == (128, 32, 96)
+    assert np.max(np.abs(c["Hbar"] - cd_hbar(96, 72e9, D, LAM, 10 * KM, S=S, V=32))) < TOL
+    x = _noise(20_000, seed=7)
+    r = cd_reference(x, 72e9, D, LAM, 10 * KM, S=S)
+    assert nrmse(blk(x)[256:-256], r[256:-256]) < 1e-2
+    y, y_hw = blk(x), blk.process_hw(x)
+    assert np.array_equal(y[: x.size - 16], y_hw[16:])
 
 
 def test_block_hbar_matches_functions():
-    blk = ChromaticDispersion(length_km=300.0, S_ps_nm2_km=0.057)
+    blk = ChromaticDispersion(length_km=300.0, S_ps_nm2_km=0.057, N=2048)
     N = cd_N(cd_R(FS, D, LAM, 300 * KM))
     c = blk.coefficients()
-    assert c["N"] == N == blk.N
+    assert c["N"] == N == blk.N and (c["L"], c["V"]) == (2 * N, N)
     assert np.max(np.abs(c["Hbar"] - cd_hbar(N, FS, D, LAM, 300 * KM, S=S))) < TOL
     assert np.max(np.abs(np.abs(c["Hbar"]) - 1)) < TOL
 
 
 def test_block_S0_hbar_identical_to_beta2_only():
-    a = ChromaticDispersion(length_km=100.0).coefficients()["Hbar"]
-    b = ChromaticDispersion(length_km=100.0, S_ps_nm2_km=0.0).coefficients()["Hbar"]
+    a = ChromaticDispersion(length_km=100.0, N=2048).coefficients()["Hbar"]
+    b = ChromaticDispersion(length_km=100.0, S_ps_nm2_km=0.0, N=2048).coefficients()["Hbar"]
     assert np.array_equal(a, b)
     assert np.array_equal(a, cd_hbar(2048, FS, D, LAM, 100 * KM))
 
 
 @pytest.mark.parametrize("z_km", [100, 500])
 def test_block_aligned_vs_raw(z_km):
-    """process = process_hw adelantado N/2 (exacto); el retardo declarado es N/2."""
-    blk = ChromaticDispersion(length_km=z_km, S_ps_nm2_km=0.057)
+    """process = process_hw adelantado V/2 (exacto); el retardo declarado es V/2 (= N/2 con V = N)."""
+    blk = ChromaticDispersion(length_km=z_km, S_ps_nm2_km=0.057, N=2048)
     x = _qam()
     y, y_hw = blk(x), blk.process_hw(x)
     h = blk.delay_samples
-    assert h == blk.N // 2
+    assert h == blk.V // 2 == blk.N // 2
     assert y.shape == y_hw.shape == x.shape
     assert np.array_equal(y[: x.size - h], y_hw[h:])
 
 
 @pytest.mark.parametrize("z_km", [100, 500, 2000])
 def test_block_against_reference(z_km):
-    """La salida alineada sigue a la referencia (QAM16, decisión 21), sin bordes."""
-    blk = ChromaticDispersion(length_km=z_km, S_ps_nm2_km=0.057)
+    """La salida alineada sigue a la referencia (QAM16, decisión 21), sin bordes (N = 2048, decisión 30)."""
+    blk = ChromaticDispersion(length_km=z_km, S_ps_nm2_km=0.057, N=2048)
     x = _qam(10_000)
     r = cd_reference(x, FS, D, LAM, z_km * KM, S=S)
     N = blk.N
     assert nrmse(blk(x)[N : x.size - N], r[N : x.size - N]) < 1e-2
 
 
-def test_block_two_polarizations():
-    blk = ChromaticDispersion(length_km=200.0)
+@pytest.mark.parametrize("kw", [{"length_km": 200.0, "N": 2048}, {"fs": 72e9, "length_km": 10.0}])
+def test_block_two_polarizations(kw):
+    blk = ChromaticDispersion(**kw)
     x = np.stack([_qam(), 1j * _qam()[::-1]])
     y, y_hw = blk(x), blk.process_hw(x)
     assert y.shape == x.shape
@@ -451,29 +554,38 @@ def test_block_two_polarizations():
 
 
 def test_block_explicit_N_and_validation():
-    assert ChromaticDispersion(length_km=100.0, N=512).N == 512
-    assert ChromaticDispersion(length_km=100.0).N == 2048  # N_CD por defecto, no depende de R
-    for bad in (127, 0, 64, 128, 1024):  # solo N_CD ∈ {512, 2048} (decisión 30)
+    """N es la forma de la decisión 30 (L = 2N, V = N); (L, V) explícitos o (128, 32) por defecto."""
+    blk = ChromaticDispersion(length_km=100.0, N=512)
+    assert (blk.N, blk.L, blk.V) == (512, 1024, 512)
+    assert (ChromaticDispersion(length_km=50.0).L, ChromaticDispersion(length_km=50.0).V) == (128, 32)  # R = 31
+    assert ChromaticDispersion(fs=72e9, length_km=10.0, L=256, V=64).N == 192
+    assert ChromaticDispersion(fs=72e9, length_km=10.0, L=128, V=32, N=96).N == 96  # dataclasses.replace
+    for bad in (127, 0, 64, 128, 1024, 96):  # con N solo, N_CD ∈ {512, 2048} (decisión 30)
         with pytest.raises(ValueError):
             ChromaticDispersion(length_km=200.0, N=bad)
+    for bad in ({"L": 128}, {"V": 32}, {"L": 128, "V": 64}, {"L": 128, "V": 32, "N": 64}):
+        with pytest.raises(ValueError):
+            ChromaticDispersion(**bad)
+    with pytest.raises(ValueError):  # R = 55 > V = 32 a 100 km y 64 GSa/s (fuera del rango de la decisión 35)
+        ChromaticDispersion(length_km=100.0)
     with pytest.raises(ValueError):  # R = 557 > N_CD = 512 a 1000 km
         ChromaticDispersion(length_km=1000.0, N=512)
     with pytest.raises(ValueError):  # R > N_CD = 2048 a 4000 km
-        ChromaticDispersion(length_km=4000.0)
+        ChromaticDispersion(length_km=4000.0, N=2048)
 
 
 def test_block_reversible_with_negative_D():
     """+D y luego -D (fibra compensadora): vuelve a la entrada fuera de los bordes."""
     x = _qam(8192)
-    y = ChromaticDispersion(length_km=500.0)(x)
-    back = ChromaticDispersion(length_km=500.0, D_ps_nm_km=-17.0)(y)
+    y = ChromaticDispersion(length_km=500.0, N=2048)(x)
+    back = ChromaticDispersion(length_km=500.0, D_ps_nm_km=-17.0, N=2048)(y)
     N = 512
     assert nrmse(back[2 * N : -2 * N], x[2 * N : -2 * N]) < 1e-2
 
 
 def test_from_scenario():
     esc = Scenario(Rs=100e9, sps=2, wavelength=1560e-9)
-    cd = ChromaticDispersion.from_scenario(esc, length_km=50.0)
+    cd = ChromaticDispersion.from_scenario(esc, length_km=50.0, N=2048)
     assert cd.fs == 200e9 and cd.wavelength_nm == pytest.approx(1560.0) and cd.length_km == 50.0
     isi = ISI.from_scenario(esc, profile="gaussian")
     assert (isi.Rs, isi.sps) == (100e9, 2)

@@ -77,24 +77,53 @@ def cd_R(fs: float, D: float, lam: float, z: float) -> int:
     return 2 * int(np.floor(abs(D) * lam**2 * z / (2 * C * Ts**2))) + 1
 
 
-def cd_N(R: int, N_CD: int | None = None) -> int:
-    """Tamaño de bloque N del overlap-save: el chequeo que hace el host (decisión 30).
+def cd_os_check(R: int, L: int | None = None, V: int | None = None) -> tuple[int, int]:
+    """(L, V) del overlap-save: el chequeo que hace el host (decisiones 30, 36 y 38).
 
-    N no se elige según R: es N_CD, un parámetro de síntesis del hardware
-    (512 o 2048, ``HardwareParams``), fijo en ejecución. La función solo
-    verifica que el chirp entre en el bloque (N >= R) y devuelve N_CD.
-    La FFT del overlap-save tiene L = 2N puntos.
+    (L, V) no se elige según R: es un parámetro de síntesis del hardware
+    (``HardwareParams.CD_VERSIONS``), fijo en ejecución; por defecto, (128, 32)
+    de la decisión 38. La función verifica que la versión exista y que el chirp
+    entre en el solapamiento (R <= V: las V muestras de la trama anterior
+    cubren la memoria del filtro).
 
     - R: largo del chirp en muestras (``cd_R``).
-    - N_CD: tamaño de bloque del hardware; None -> ``HardwareParams().N_CD``.
+    - L, V: tamaño de la FFT y solapamiento; los dos None -> ``HardwareParams()``.
+    - return: (L, V).
+
+    Lanza ``ValueError`` si se da solo uno de L y V, si (L, V) no es una versión
+    del hardware o si R > V.
+    """
+    if (L is None) != (V is None):
+        raise ValueError(f"cd_os_check: L y V van juntos: L={L!r}, V={V!r}")
+    if L is None:
+        hw = HardwareParams()
+        L, V = hw.L_CD, hw.V_CD
+    if (L, V) not in HardwareParams.CD_VERSIONS:
+        raise ValueError(f"cd_os_check: (L, V) tiene que ser uno de {HardwareParams.CD_VERSIONS}: {(L, V)!r}")
+    if R > V:
+        raise ValueError(f"cd_os_check: R = {R} no entra en el solapamiento V = {V} (L = {L})")
+    return L, V
+
+
+def cd_N(R: int, N_CD: int = 2048) -> int:
+    """Chequeo de la decisión 30 (V = N = L/2), superada por la 38.
+
+    Se conserva para los escenarios largos de los hitos 3 a 5 (64 GSa/s, hasta
+    2000 km) y la réplica de C3.2: N_CD ∈ {512, 2048}, FFT de L = 2·N_CD. Es
+    ``cd_os_check(R, 2·N_CD, N_CD)``. El hardware vigente usa (L, V) = (128, 32):
+    ``cd_os_check(R)``.
+
+    - R: largo del chirp en muestras (``cd_R``).
+    - N_CD: 512 o 2048 (por defecto 2048, el de la decisión 30).
     - return: N = N_CD.
 
     Lanza ``ValueError`` si N_CD no es 512 ni 2048, o si R > N_CD.
     """
-    hw = HardwareParams() if N_CD is None else HardwareParams(N_CD=N_CD)
-    if R > hw.N_CD:
-        raise ValueError(f"cd_N: R = {R} no entra en N_CD = {hw.N_CD}")
-    return hw.N_CD
+    if N_CD not in HardwareParams.N_CD_VALUES:
+        raise ValueError(f"cd_N: N_CD tiene que ser uno de {HardwareParams.N_CD_VALUES} (decisión 30): {N_CD!r}")
+    if R > N_CD:
+        raise ValueError(f"cd_N: R = {R} no entra en N_CD = {N_CD}")
+    return N_CD
 
 
 def cd_summary(esc: Scenario, D: float, z: float, S: float = 0.0) -> dict:
@@ -109,7 +138,8 @@ def cd_summary(esc: Scenario, D: float, z: float, S: float = 0.0) -> dict:
         gd_slope_ps_GHz            : pendiente del retardo de grupo, -D λ² z / c.
         Dz_ps_nm                   : dispersión acumulada.
         R                          : largo del chirp en muestras (``cd_R``).
-        N_fits_hw                  : R <= ``HardwareParams().N_CD`` (2048).
+        N_fits_hw                  : R <= V de la versión vigente del hardware
+                                     (``HardwareParams().V_CD`` = 32, decisión 38).
         L_D_km                     : longitud de dispersión T0² / |β₂| para un
                                      pulso con T0 = 1/Rs (inf si D = 0).
 
@@ -125,6 +155,6 @@ def cd_summary(esc: Scenario, D: float, z: float, S: float = 0.0) -> dict:
         "gd_slope_ps_GHz": -D * lam**2 * z / C / 1e-21,  # 1 ps/GHz = 1e-21 s/Hz
         "Dz_ps_nm": D * z / 1e-3,  # 1 ps/nm = 1e-3 s/m
         "R": cd_R(esc.fs, D, lam, z),
-        "N_fits_hw": cd_R(esc.fs, D, lam, z) <= HardwareParams().N_CD,
+        "N_fits_hw": cd_R(esc.fs, D, lam, z) <= HardwareParams().V_CD,
         "L_D_km": T0**2 / abs(b2) / 1e3 if b2 != 0.0 else np.inf,
     }
