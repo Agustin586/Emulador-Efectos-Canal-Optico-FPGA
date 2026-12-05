@@ -128,8 +128,9 @@ def test_fixed_hw_rejects_complex_and_long_h():
 # --------------------------------------------------------------------------
 def test_constants():
     assert (K_MAX, K_MAX_EXPLORE) == (12, 32)
-    blk = ISI(profile="bessel")
+    blk = ISI(profile="bessel")  # 60 GBd y 1,2 sps por defecto (D3.0c)
     assert (blk.mode, blk.design, blk.B_rel, blk.order, blk.h.size) == ("hardware", "e", 0.4, 4, 12)
+    assert (blk.Rs, blk.sps) == (60e9, Fraction(6, 5))
 
 
 @pytest.mark.parametrize(
@@ -146,7 +147,7 @@ def test_hw_rejects_complex_profiles_with_clear_message(kw):
 @pytest.mark.parametrize("B_rel", [0.29, 0.51, 0.6, 0.8])
 def test_hw_rejects_B_outside_range(B_rel):
     with pytest.raises(ValueError, match="E18"):
-        ISI(profile="bessel", B_rel=B_rel)
+        ISI(profile="bessel", B_rel=B_rel, sps=Fraction(6, 5))
     assert ISI(profile="bessel", B_rel=B_rel, mode="explore", design="sampling", K=16).h.size == 16
 
 
@@ -160,7 +161,7 @@ def test_hw_accepts_range_edges_and_real_taps():
 @pytest.mark.parametrize("kw", [{"order": 3}, {"order": 6}, {"K": 16}, {"K": 8}])
 def test_hw_rejects_other_order_and_K(kw):
     with pytest.raises(ValueError):
-        ISI(profile="butter", **kw)
+        ISI(profile="butter", sps=Fraction(6, 5), **kw)
     assert ISI(profile="butter", mode="explore", **kw).h.size == kw.get("K", 12)
 
 

@@ -272,7 +272,7 @@ def prototype(kind: str, B: float, fs: float, m: int = 4, L: int = E_L_REF, d: i
 
 
 def design_e(kind: str, B: float, fs: float, Rs: float, m: int = 4, K: int = K_MAX, rolloff: float = 0.1,
-             L: int = E_L_REF, d: int = E_D_REF) -> tuple[np.ndarray, int, float]:
+             L: int = E_L_REF, d: int = E_D_REF, eps: float = 0.0) -> tuple[np.ndarray, int, float]:
     """Criterio (e): K coeficientes reales por mínimos cuadrados en frecuencia pesados por |H_RRC|².
 
     Es el cálculo de los notebooks 08 (D1.2) y 09 (``utils_09.design_e``), sin datos:
@@ -294,8 +294,15 @@ def design_e(kind: str, B: float, fs: float, Rs: float, m: int = 4, K: int = K_M
     - kind, B, fs, m: como en ``prototype`` (B en Hz, fs en Sa/s).
     - Rs, rolloff: tasa de símbolos y roll-off del RRC del escenario (el peso).
     - K: cantidad de coeficientes (12 en hardware).
+    - eps: peso fuera de banda (D3.0c; solo exploración, 0 por defecto). Con eps > 0 el
+      ajuste usa toda la grilla hasta Nyquist con W(f) = |H_RRC(f)|² + eps para
+      |f| > (1 + β)·Rs/2: controla la ganancia fuera de banda cuando la banda de la
+      señal no cubre casi todo Nyquist (p. ej. a 2 sps). Con eps = 0, el cálculo es
+      exactamente el de los notebooks.
     - return: (h real de forma (K,), start [muestras], error relativo pesado).
     """
+    if eps < 0:
+        raise ValueError(f"design_e: eps >= 0: {eps!r}")
     if B <= 0 or fs <= 0 or Rs <= 0:
         raise ValueError(f"design_e: B, fs y Rs tienen que ser positivos: {B!r}, {fs!r}, {Rs!r}")
     lags = np.arange(*E_LAGS)
@@ -305,10 +312,13 @@ def design_e(kind: str, B: float, fs: float, Rs: float, m: int = 4, K: int = K_M
     e = np.r_[0.0, np.cumsum(np.abs(h_ref) ** 2)]
     o = int(np.argmax(e[E_WINDOW:] - e[:-E_WINDOW]))
     f = np.fft.fftfreq(L, 1 / fs)
-    band = np.abs(f) <= (1 + rolloff) * Rs / 2
+    f_edge = (1 + rolloff) * Rs / 2
+    band = np.abs(f) <= f_edge if eps == 0 else np.ones(L, bool)
     fb = f[band]
     T = (np.fft.fft(h_ref) * np.exp(2j * np.pi * f * o / fs))[band]
     W = rc_weight(fb, Rs, rolloff)
+    if eps > 0:
+        W = W + eps * (np.abs(fb) > f_edge)
     r = (W[None, :] * np.cos(2 * np.pi * np.outer(np.arange(lags.size), fb) / fs)).sum(-1)
     G = scipy.linalg.toeplitz(r)
     a = np.exp(-2j * np.pi * fb[None, :] * lags[:, None] / fs)

@@ -13,7 +13,7 @@ FIR reales. **K = 12**, perfiles gaussiano, Bessel y Butterworth con **m = 4**,
 
 Modos (``mode``):
   "hardware" (por defecto): lo que admite el FIR del hardware. Perfiles
-      "gaussian", "bessel" y "butter" con K = 12, m = 4 y 0,3 <= B_rel <= 0,5
+      "gaussian", "bessel" y "butter" con 1,2 sps, K = 12, m = 4 y 0,3 <= B_rel <= 0,5
       (B >= 0,6·Rs no se puede representar a 1,2 sps: notebook 09, E18). Con
       "taps", "echo" o "measured" solo se aceptan h reales de hasta 12
       coeficientes (el bypass por defecto, [1], es uno). **Si h es complejo, lanza
@@ -37,9 +37,15 @@ Parámetros:
                frecuencia y truncado, el diseño anterior; energía unitaria).
   mode       : "hardware" (por defecto) o "explore".
   taps       : coeficientes h[k] (profile="taps").
-  Rs         : tasa de símbolos [Bd]; con sps da fs = Rs·sps.
-  sps        : muestras por símbolo.
+  Rs         : tasa de símbolos [Bd]; con sps da fs = Rs·sps. Por defecto 60 GBd.
+  sps        : muestras por símbolo. Por defecto 6/5 = 1,2 (escenario de la decisión 38).
+               En modo hardware, los perfiles diseñados desde B (gaussian, bessel,
+               butter) exigen 1,2 sps (D3.0c): a 2 sps la banda de la señal,
+               |f| <= (1 + β)·Rs/2, cubre solo el 55 % hasta Nyquist y el criterio (e)
+               deja la ganancia fuera de banda sin controlar.
   rolloff    : roll-off del RRC del escenario (peso del criterio (e)).
+  oob_eps    : peso fuera de banda del criterio (e), W = |H_RRC|² + ε para
+               |f| > (1 + β)·Rs/2 (D3.0c). Solo en exploración; 0 (apagado) por defecto.
   B_rel      : ancho de banda a -3 dB relativo a Rs (B = B_rel·Rs); 0,4 por defecto.
   order      : orden m del filtro (4).
   K          : cantidad de taps; None -> 12. En hardware solo 12; en exploración
@@ -64,6 +70,7 @@ Retardo (GUIA_ISI_CD.md §1, decisión 8):
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from fractions import Fraction
 
 import numpy as np
 
@@ -78,6 +85,7 @@ MODES = ("hardware", "explore")
 DESIGNS = ("e", "sampling")
 B_REL_HW = (0.3, 0.5)  # rango de B/Rs en hardware (propuesta; B >= 0,6 no se representa a 1,2 sps, E18)
 ORDER_HW = 4
+SPS_HW = Fraction(6, 5)  # muestras por símbolo del FIR de hardware (decisión 38; D3.0c)
 _ERR_COMPLEX = (
     "isi: el FIR de hardware (4 FIR reales) solo admite h real; los perfiles con h complejo "
     "(taps, echo, measured) se aplican en frecuencia, fusionados con la CD (H̄ = H_CD · H_ISI, "
@@ -89,8 +97,8 @@ _ERR_COMPLEX = (
 class ISI(Block):
     taps: np.ndarray = field(default_factory=lambda: np.array([1.0 + 0j]))
     profile: str = "taps"
-    Rs: float = 32e9
-    sps: int = 2
+    Rs: float = 60e9
+    sps: int | Fraction = Fraction(6, 5)
     B_rel: float = 0.4
     order: int = ORDER_HW
     K: int | None = None
@@ -99,6 +107,7 @@ class ISI(Block):
     mode: str = "hardware"
     design: str = "e"
     rolloff: float = 0.1
+    oob_eps: float = 0.0
     name = "isi"
 
     def __post_init__(self):
@@ -111,7 +120,17 @@ class ISI(Block):
         if self.Rs <= 0 or self.sps < 1 or self.B_rel <= 0:
             raise ValueError(f"isi: Rs, sps y B_rel tienen que ser positivos: {self.Rs!r}, {self.sps!r}, {self.B_rel!r}")
         hw = self.mode == "hardware"
+        if self.oob_eps < 0:
+            raise ValueError(f"isi: oob_eps >= 0: {self.oob_eps!r}")
+        if hw and self.oob_eps != 0:
+            raise ValueError("isi: el peso fuera de banda (oob_eps) es solo de exploración: mode='explore'")
         if hw and self.profile in DESIGNED:
+            if abs(float(self.sps) - float(SPS_HW)) > 1e-12:
+                raise ValueError(
+                    f"isi: el FIR de hardware se diseña para 1,2 sps (escenario de la decisión 38, E18): sps = {self.sps!r}. "
+                    "A otras tasas el criterio (e) no controla la ganancia fuera de (1 + β)·Rs/2; "
+                    "para otras tasas, mode='explore'"
+                )
             lo, hi = B_REL_HW
             if not (lo - 1e-12 <= self.B_rel <= hi + 1e-12):
                 raise ValueError(
@@ -154,7 +173,7 @@ class ISI(Block):
                 raise ValueError('isi: profile="measured" necesita H_measured')
             return measured(self.H_measured, fs, K)
         if self.design == "e":
-            h, self.start, _ = design_e(self.profile, B, fs, self.Rs, self.order, K, self.rolloff)
+            h, self.start, _ = design_e(self.profile, B, fs, self.Rs, self.order, K, self.rolloff, eps=self.oob_eps)
             return h
         if self.profile == "gaussian":
             return gaussian(B, fs, K)

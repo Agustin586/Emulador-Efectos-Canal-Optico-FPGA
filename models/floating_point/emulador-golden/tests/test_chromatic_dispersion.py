@@ -1,4 +1,6 @@
 """Dispersión cromática (Parte B de GUIA_ISI_CD.md)."""
+from fractions import Fraction
+
 import numpy as np
 import pytest
 
@@ -587,10 +589,13 @@ def test_from_scenario():
     esc = Scenario(Rs=100e9, sps=2, wavelength=1560e-9)
     cd = ChromaticDispersion.from_scenario(esc, length_km=50.0, N=2048)
     assert cd.fs == 200e9 and cd.wavelength_nm == pytest.approx(1560.0) and cd.length_km == 50.0
-    isi = ISI.from_scenario(esc, profile="gaussian")
-    assert (isi.Rs, isi.sps) == (100e9, 2)
+    # la ISI de hardware exige 1,2 sps (D3.0c): escenario aparte, misma tasa de símbolos
+    esc12 = Scenario(Rs=100e9, sps=Fraction(6, 5), wavelength=1560e-9)
+    isi = ISI.from_scenario(esc12, profile="gaussian")
+    assert (isi.Rs, isi.sps) == (100e9, Fraction(6, 5))
     # criterio (e) (D3.0b): mismos taps hasta el error numérico del ajuste K × K
-    assert np.max(np.abs(isi.coefficients()["h"] - ISI(profile="gaussian").coefficients()["h"])) < 1e-8
+    h32 = ISI(profile="gaussian", Rs=32e9, sps=Fraction(6, 5)).coefficients()["h"]
+    assert np.max(np.abs(isi.coefficients()["h"] - h32)) < 1e-8
 
 
 # --------------------------------------------------------------------------
