@@ -16,7 +16,13 @@ def _signal(n=4000, seed=0, peak=0.95):
 
 
 def _bessel(K=16, B_rel=0.6):
-    return ISI(profile="bessel", B_rel=B_rel, order=4, K=K).h
+    """Perfil de C3.1 (decisión 32: Bessel B = 0,6·Rs, K = 16, por muestreo): exploración desde D3.0b."""
+    return ISI(profile="bessel", B_rel=B_rel, order=4, K=K, design="sampling", mode="explore").h
+
+
+def _fir_c31(x, h, **kw):
+    """FIR complejo de C3.1 con acumulador de crecimiento completo (mode="explore")."""
+    return isi_fir_fixed(x, h, mode="explore", **kw)
 
 
 # --------------------------------------------------------------------------
@@ -90,7 +96,7 @@ def _reference_codes(xr, xi, hr, hi, F_full, shift_acc, out_shift, acc_rounding,
 def test_bit_exact_against_integer_loop(acc_frac, acc_rounding):
     x = _signal(300, seed=2)
     h = _bessel()
-    res = isi_fir_fixed(x, h, acc_frac=acc_frac, acc_rounding=acc_rounding)
+    res = _fir_c31(x, h, acc_frac=acc_frac, acc_rounding=acc_rounding)
     xr, xi = to_int(x, 14, 1)
     hr, hi = to_int(h, 18, 1)
     F_full = 13 + 17
@@ -104,7 +110,7 @@ def test_bit_exact_against_integer_loop(acc_frac, acc_rounding):
 def test_identity_tap_reproduces_quantized_input():
     """h = [1] satura a 1 - 2^-17 en <18, 1>, pero la salida redondea de vuelta a x cuantizado."""
     x = _signal(2000, seed=3)
-    res = isi_fir_fixed(x, np.array([1.0 + 0j]))
+    res = _fir_c31(x, np.array([1.0 + 0j]))
     assert np.array_equal(res.y, quantize(x, 14, 1))
     assert res.saturations["h"] == 1
 
@@ -113,7 +119,7 @@ def test_wide_formats_match_float_fir():
     """Con formatos amplios, coincide con isi_apply (el FIR flotante del bloque)."""
     x = _signal(3000, seed=4, peak=0.5)
     h = _bessel(K=32, B_rel=0.4)
-    res = isi_fir_fixed(x, h, x_fmt=(28, 1), h_fmt=(28, 1), out_fmt=(50, 3))
+    res = _fir_c31(x, h, x_fmt=(28, 1), h_fmt=(28, 1), out_fmt=(50, 3))
     assert nrmse(res.y, isi_apply(x, h)) < 1e-7
 
 
@@ -121,7 +127,7 @@ def test_starting_point_error_small_and_nonzero():
     """Punto de partida (decisión 32): error interno ≤ 1e-3 contra el flotante con la misma entrada."""
     x = quantize(_signal(8000, seed=5), 14, 1)
     h = _bessel()
-    res = isi_fir_fixed(x, h, out_fmt=(14, 2))
+    res = _fir_c31(x, h, out_fmt=(14, 2))
     e = nrmse(res.y, isi_apply(x, h))
     assert 1e-6 < e < 1e-3
 
@@ -129,19 +135,19 @@ def test_starting_point_error_small_and_nonzero():
 def test_accumulator_format_and_growth():
     """Acumulador: <W_x + W_h + 1 + ceil(log2 K), I_x + I_h + 1 + ceil(log2 K)> con precisión completa."""
     h = _bessel(K=16)
-    res = isi_fir_fixed(_signal(100), h)
+    res = _fir_c31(_signal(100), h)
     assert res.acc_fmt == (14 + 18 + 1 + 4, 1 + 1 + 1 + 4)
-    res = isi_fir_fixed(_signal(100), h, acc_frac=20)
+    res = _fir_c31(_signal(100), h, acc_frac=20)
     assert res.acc_fmt == (7 + 20, 7)
     assert res.saturations["acc"] == 0
 
 
 def test_saturation_counts():
     x = _signal(1000, seed=6, peak=1.5)  # componentes fuera de [-1, 1)
-    res = isi_fir_fixed(x, np.array([0.9, 0.9, 0.9]), out_fmt=(14, 1))
+    res = _fir_c31(x, np.array([0.9, 0.9, 0.9]), out_fmt=(14, 1))
     assert res.saturations["x"] > 0
     assert res.saturations["out"] > 0
-    res = isi_fir_fixed(_signal(1000, seed=6), _bessel(), out_fmt=(14, 2))
+    res = _fir_c31(_signal(1000, seed=6), _bessel(), out_fmt=(14, 2))
     assert res.saturations == {"x": 0, "h": 0, "acc": 0, "out": 0}
 
 
@@ -149,14 +155,14 @@ def test_output_length_and_causality():
     x = np.zeros(50, complex)
     x[10] = 0.5
     h = _bessel()
-    res = isi_fir_fixed(x, h)
+    res = _fir_c31(x, h)
     assert res.y.shape == (50,)
     assert np.all(res.y[:10] == 0)
     assert np.allclose(res.y[10 : 10 + h.size], 0.5 * h, atol=2**-13)
 
 
 def test_real_input_accepted():
-    res = isi_fir_fixed(np.full(20, 0.25), np.array([0.5]))
+    res = _fir_c31(np.full(20, 0.25), np.array([0.5]))
     assert np.allclose(res.y, 0.125)
 
 
@@ -170,9 +176,9 @@ def test_real_input_accepted():
 )
 def test_invalid_formats(kwargs):
     with pytest.raises(ValueError):
-        isi_fir_fixed(_signal(10), _bessel(), **kwargs)
+        _fir_c31(_signal(10), _bessel(), **kwargs)
 
 
 def test_rejects_2d_input():
     with pytest.raises(ValueError):
-        isi_fir_fixed(np.zeros((2, 10), complex), _bessel())
+        _fir_c31(np.zeros((2, 10), complex), _bessel())

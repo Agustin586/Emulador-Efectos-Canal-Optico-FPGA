@@ -1,4 +1,5 @@
 """ISI genérica (Parte A de GUIA_ISI_CD.md)."""
+from fractions import Fraction
 from functools import partial
 from pathlib import Path
 
@@ -9,6 +10,7 @@ from scipy import signal
 from emulador.blocks import ISI
 from emulador.isi import (
     K_rule,
+    design_e,
     analog,
     analog_prototype,
     echo,
@@ -107,7 +109,7 @@ def test_block_default_is_bypass():
 
 def test_block_impulse_hw_gives_taps():
     h = _crandn(np.random.default_rng(4), 9)
-    y = ISI(taps=h).process_hw(impulse(30))
+    y = ISI(taps=h, mode="explore").process_hw(impulse(30))  # h complejo: exploración
     assert np.array_equal(y[:9], h)
 
 
@@ -131,7 +133,7 @@ def test_block_impulse_aligned_puts_cursor_at_zero():
 
 def test_block_two_polarizations():
     rng = np.random.default_rng(6)
-    blk = ISI(taps=_crandn(rng, 16))
+    blk = ISI(taps=_crandn(rng, 16), mode="explore")  # h complejo, K = 16: exploración
     x = _crandn(rng, 2, 300)
     y, y_hw = blk(x), blk.process_hw(x)
     for p in range(2):
@@ -141,7 +143,7 @@ def test_block_two_polarizations():
 
 def test_block_coefficients():
     h = [1, 0.3j]
-    c = ISI(taps=h).coefficients()
+    c = ISI(taps=h, mode="explore").coefficients()
     assert set(c) == {"h"}
     assert c["h"].dtype == complex
     assert np.array_equal(c["h"], np.array(h, dtype=complex))
@@ -153,8 +155,12 @@ def test_block_rejects_invalid_taps(taps):
         ISI(taps=taps)
 
 
-def test_block_accepts_K32():
-    assert ISI(taps=np.ones(32)).coefficients()["h"].size == 32
+def test_block_accepts_K32_only_in_explore():
+    """D3.0b: en hardware K <= 12 (K_MAX); en exploración hasta 32."""
+    assert ISI(taps=np.ones(32), mode="explore").coefficients()["h"].size == 32
+    assert ISI(taps=np.ones(12)).coefficients()["h"].size == 12
+    with pytest.raises(ValueError):
+        ISI(taps=np.ones(13))
 
 
 def test_block_rejects_unknown_profile():
@@ -338,24 +344,33 @@ def test_measured_rejects_bad_table():
 
 
 def test_block_gaussian_default_params():
-    """Perfil gaussiano con los valores por defecto: B = 0,6·Rs, 32 GBd, 2 sps, K = 16."""
+    """Perfil gaussiano por defecto (D3.0b): B = 0,4·Rs, K = 12, criterio (e), h real; 32 GBd, 2 sps."""
     blk = ISI(profile="gaussian")
     h = blk.coefficients()["h"]
-    assert h.size == 16
-    assert np.max(np.abs(h - gaussian(0.6 * 32e9, 64e9, 16))) < TOL
-    assert blk.delay_samples == 8
+    assert h.size == 12 and not np.any(h.imag)
+    expected, start, _ = design_e("gaussian", 0.4 * 32e9, 64e9, 32e9, 4, 12, 0.1)
+    assert np.max(np.abs(h - expected)) < TOL
+    assert blk.start == start
 
 
-def test_block_gaussian_K_rule_and_override():
-    assert ISI(profile="gaussian", B_rel=0.4).coefficients()["h"].size == 32
-    assert ISI(profile="gaussian", B_rel=0.4, order=2).coefficients()["h"].size == 16
-    assert ISI(profile="gaussian", K=24).coefficients()["h"].size == 24
+def test_block_gaussian_K_default_and_override():
+    """K = 12 por defecto en los dos modos (K_rule ya no es el valor por defecto)."""
+    assert ISI(profile="gaussian").coefficients()["h"].size == 12
+    assert ISI(profile="gaussian", mode="explore").coefficients()["h"].size == 12
+    assert ISI(profile="gaussian", K=24, mode="explore").coefficients()["h"].size == 24
+    assert ISI(profile="gaussian", K=12).coefficients()["h"].size == 12
+    with pytest.raises(ValueError):
+        ISI(profile="gaussian", K=16)
 
 
 def test_block_gaussian_scales_with_Rs():
+    """Mismo B/Rs y sps: mismos taps hasta el error numérico del ajuste K × K (medido ~2e-10)."""
     h32 = ISI(profile="gaussian", Rs=32e9).coefficients()["h"]
     h100 = ISI(profile="gaussian", Rs=100e9).coefficients()["h"]
-    assert np.max(np.abs(h32 - h100)) < TOL
+    assert np.max(np.abs(h32 - h100)) < 1e-8
+    g32 = ISI(profile="gaussian", Rs=32e9, design="sampling").coefficients()["h"]
+    g100 = ISI(profile="gaussian", Rs=100e9, design="sampling").coefficients()["h"]
+    assert np.max(np.abs(g32 - g100)) < TOL
 
 
 def test_block_echo():
@@ -367,7 +382,7 @@ def test_block_echo():
 
 def test_block_measured():
     B = 0.6 * 32e9
-    blk = ISI(profile="measured", H_measured=_H_gauss(B))
+    blk = ISI(profile="measured", H_measured=_H_gauss(B), K=16, mode="explore")  # fuera de la propuesta
     assert np.max(np.abs(blk.coefficients()["h"] - gaussian(B, 64e9, 16))) < TOL
 
 
@@ -380,18 +395,26 @@ def test_block_measured_requires_H():
     "kw",
     [
         {},
-        {"taps": [1, 0.3j, -0.2]},
-        {"profile": "echo", "echoes": ((1, 0.3), (5, -0.2j))},
-        {"profile": "gaussian"},
-        {"profile": "gaussian", "B_rel": 0.3},
-        {"profile": "measured", "H_measured": _H_gauss(0.6 * 32e9)},
+        {"taps": [1, 0.3j, -0.2], "mode": "explore"},
+        {"profile": "echo", "echoes": ((1, 0.3), (5, -0.2j)), "mode": "explore"},
+        {"profile": "gaussian", "design": "sampling"},
+        {"profile": "gaussian", "B_rel": 0.3, "design": "sampling"},
+        {"profile": "measured", "H_measured": _H_gauss(0.6 * 32e9), "mode": "explore"},
+        {"profile": "gaussian", "Rs": 60e9, "sps": Fraction(6, 5)},
+        {"profile": "bessel", "B_rel": 0.3, "Rs": 60e9, "sps": Fraction(6, 5)},
+        {"profile": "butter", "B_rel": 0.5, "Rs": 60e9, "sps": Fraction(6, 5)},
     ],
 )
 def test_block_profiles_energy_and_shape(kw):
-    """Todos los perfiles: energía unitaria (salvo taps arbitrarios) y salida de la misma forma."""
+    """Energía unitaria con el muestreo, echo y measured; con el criterio (e) a 1,2 sps (el escenario
+    de la propuesta), h sale tal cual del ajuste (energía de 0,98 a 1,005, medida); salida de la
+    misma forma en todos. A 2 sps el criterio (e) no controla la banda entre (1 + β)·Rs/2 y Nyquist
+    (D3.0b, pendiente)."""
     blk = ISI(**kw)
     h = blk.coefficients()["h"]
-    if blk.profile != "taps":
+    if blk.profile in ("gaussian", "bessel", "butter") and blk.design == "e":
+        assert abs(np.sum(np.abs(h) ** 2) - 1) < 0.03
+    elif blk.profile != "taps":
         assert abs(np.sum(np.abs(h) ** 2) - 1) < TOL
     x = _crandn(np.random.default_rng(8), 2, 256)
     assert blk(x).shape == x.shape
@@ -553,19 +576,23 @@ def test_bilinear_bessel_fails_the_same_criteria():
 # --------------------------------------------------------------------------
 @pytest.mark.parametrize("kind", KINDS)
 def test_block_analog_profiles(kind):
-    blk = ISI(profile=kind, B_rel=0.5, order=3)
+    """m = 3 y K = 16 por muestreo: solo en exploración (D3.0b); en hardware, m = 4 y K = 12."""
+    blk = ISI(profile=kind, B_rel=0.5, order=3, K=16, design="sampling", mode="explore")
     expected = analog(kind, 0.5 * 32e9, 64e9, 3, 16)
     assert np.max(np.abs(blk.coefficients()["h"] - expected)) < TOL
-    assert ISI(profile=kind, B_rel=0.4, order=4).coefficients()["h"].size == 32
+    assert ISI(profile=kind, B_rel=0.4, order=4).coefficients()["h"].size == 12
+    with pytest.raises(ValueError):
+        ISI(profile=kind, B_rel=0.5, order=3)
 
 
 def test_block_main_profile_regression():
-    """Perfil principal (decisión 6): Bessel m = 4, B = 0,6·Rs, K = 16, a 32 GBd y 2 sps.
+    """Perfil principal de la decisión 6 (anterior a D3.0b): Bessel m = 4, B = 0,6·Rs, K = 16, por
+    muestreo, a 32 GBd y 2 sps. Desde D3.0b solo en exploración.
 
     tests/data/isi_bessel_m4_B06_K16.npy se generó con ``analog`` después de
     revisar los coeficientes a ojo y de que pasaran los tests de A3.1 y A3.2.
     """
-    blk = ISI(profile="bessel")
+    blk = ISI(profile="bessel", B_rel=0.6, K=16, design="sampling", mode="explore")
     h = blk.coefficients()["h"]
     ref = np.load(DATA / "isi_bessel_m4_B06_K16.npy")
     assert h.size == 16
@@ -574,10 +601,11 @@ def test_block_main_profile_regression():
 
 
 def test_block_main_profile_same_at_other_rate():
-    """Mismo B/Rs y sps a 100 GBd: mismos taps (el diseño solo depende de B/fs)."""
+    """Mismo B/Rs y sps a 100 GBd: mismos taps (el diseño solo depende de B/fs), hasta el error
+    numérico del ajuste del criterio (e) (medido ~1e-9)."""
     h32 = ISI(profile="bessel").coefficients()["h"]
     h100 = ISI(profile="bessel", Rs=100e9).coefficients()["h"]
-    assert np.max(np.abs(h32 - h100)) < TOL
+    assert np.max(np.abs(h32 - h100)) < 1e-8
 
 
 # --------------------------------------------------------------------------

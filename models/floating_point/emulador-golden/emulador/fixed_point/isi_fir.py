@@ -1,6 +1,14 @@
-"""FIR complejo de la ISI en punto fijo, bit a bit (paso C3.1 de GUIA_ISI_CD.md).
+"""FIR de la ISI en punto fijo, bit a bit (pasos C3.1 y D3.0b de GUIA_ISI_CD.md).
 
-Estructura (decisión 32, punto de partida de la ISI):
+Dos modos (``mode``):
+  - "hardware" (por defecto, propuesta de D3.0b): 4 FIR reales, h real, K <= 12.
+    Por coeficiente y polarización, 2 productos reales (x_r·h y x_i·h), no 4.
+    Acumulador con **2 bits enteros** (I_acc = 2, la propuesta: notebook 08, T5b)
+    y la precisión fraccionaria completa (o ``acc_frac``); h complejo -> ValueError.
+  - "explore": el FIR complejo de C3.1 (decisión 32, punto de partida), con el
+    acumulador de crecimiento completo; acepta h complejo.
+
+Estructura en exploración (decisión 32, punto de partida de la ISI):
 
     x[n] --(ADC)--> <W_x, I_x>          h[k] --> <W_h, I_h>
     productos reales exactos <W_x + W_h, I_x + I_h>
@@ -31,6 +39,8 @@ from ..quantization import to_int
 from .integer import round_shift, saturate_int
 
 _W_ACC_MAX = 62  # con códigos int64, el acumulador tiene que entrar en 62 bits + signo
+_K_HW = 12  # coeficientes del FIR de hardware (D3.0b)
+_I_ACC_HW = 2  # bits enteros del acumulador en hardware (propuesta; notebook 08, T5b)
 
 
 @dataclass(frozen=True)
@@ -70,6 +80,8 @@ def isi_fir_fixed(
     acc_frac: int | None = None,
     acc_rounding: str = "half_even",
     rounding: str = "half_even",
+    mode: str = "hardware",
+    acc_int: int | None = None,
 ) -> IsiFixedResult:
     """FIR causal y[n] = Σ h[k] x[n-k] en punto fijo, mismo largo que x (como ``isi_apply``).
 
@@ -79,10 +91,15 @@ def isi_fir_fixed(
     - acc_frac: bits fraccionarios del acumulador; None = precisión completa.
     - acc_rounding: redondeo de cada producto si ``acc_frac`` recorta bits.
     - rounding: redondeo de la entrada, los coeficientes y la salida (decisión 26).
+    - mode: "hardware" (h real, K <= 12, 2 productos por coeficiente) o "explore"
+      (FIR complejo de C3.1).
+    - acc_int: bits enteros del acumulador (con signo); None = 2 en hardware y
+      I_x + I_h + 1 + ceil(log2 K) en exploración.
     - return: ``IsiFixedResult``.
 
     Lanza ``ValueError`` si x no es 1-D, si el acumulador no entra en int64
-    (W_acc > 62) o si ``acc_frac`` no está entre F_out y F_x + F_h.
+    (W_acc > 62), si ``acc_frac`` no está entre F_out y F_x + F_h, o en hardware
+    si h es complejo o tiene más de 12 coeficientes.
     """
     x = np.asarray(x)
     h = np.asarray(h)
@@ -94,14 +111,27 @@ def isi_fir_fixed(
     F_acc = F_full if acc_frac is None else int(acc_frac)
     if not (F_out <= F_acc <= F_full) or F_acc < 1:
         raise ValueError(f"isi_fir_fixed: acc_frac tiene que estar entre {max(F_out, 1)} y {F_full}: {acc_frac!r}")
+    if mode not in ("hardware", "explore"):
+        raise ValueError(f"isi_fir_fixed: mode tiene que ser 'hardware' o 'explore': {mode!r}")
     K = h.size
-    I_acc = I_x + I_h + 1 + int(np.ceil(np.log2(K)))
+    hw = mode == "hardware"
+    if hw and (np.iscomplexobj(h) and np.any(h.imag != 0)):
+        raise ValueError("isi_fir_fixed: el FIR de hardware (4 FIR reales) solo admite h real; "
+                         "h complejo se aplica en frecuencia (fusión con la CD) o con mode='explore'")
+    if hw and K > _K_HW:
+        raise ValueError(f"isi_fir_fixed: en hardware K <= {_K_HW}: {K}")
+    if acc_int is None:
+        I_acc = _I_ACC_HW if hw else I_x + I_h + 1 + int(np.ceil(np.log2(K)))
+    else:
+        I_acc = int(acc_int)
+    if I_acc < 1:
+        raise ValueError(f"isi_fir_fixed: acc_int >= 1: {acc_int!r}")
     W_acc = I_acc + F_acc
     if I_acc + F_full > _W_ACC_MAX:
         raise ValueError(f"isi_fir_fixed: el acumulador de precisión completa necesita {I_acc + F_full} bits (máximo {_W_ACC_MAX})")
 
     x = x.astype(complex)
-    h = h.astype(complex)
+    h = h.real.astype(complex) if hw else h.astype(complex)
     sat = {}
     xr, s_r = _codes_and_saturations(x.real, W_x, I_x, rounding)
     xi, s_i = _codes_and_saturations(x.imag, W_x, I_x, rounding)
@@ -117,8 +147,11 @@ def isi_fir_fixed(
         def conv(a, b):
             return np.convolve(a, b)[:n]
 
-        acc_r = conv(xr, hr) - conv(xi, hi)
-        acc_i = conv(xr, hi) + conv(xi, hr)
+        if hw:  # h real: 2 productos por coeficiente (un FIR real por canal)
+            acc_r, acc_i = conv(xr, hr), conv(xi, hr)
+        else:
+            acc_r = conv(xr, hr) - conv(xi, hi)
+            acc_i = conv(xr, hi) + conv(xi, hr)
     else:
         # cada producto real se redondea a F_acc bits antes de sumarse
         acc_r = np.zeros(n, dtype=np.int64)
@@ -130,8 +163,12 @@ def isi_fir_fixed(
             def p(u, c):
                 return round_shift(u * c, shift, acc_rounding)
 
-            acc_r += p(a, hr[k]) - p(b, hi[k])
-            acc_i += p(a, hi[k]) + p(b, hr[k])
+            if hw:
+                acc_r += p(a, hr[k])
+                acc_i += p(b, hr[k])
+            else:
+                acc_r += p(a, hr[k]) - p(b, hi[k])
+                acc_i += p(a, hi[k]) + p(b, hr[k])
 
     acc_peak = int(max(np.max(np.abs(acc_r), initial=0), np.max(np.abs(acc_i), initial=0)))
     acc_r, s_r = saturate_int(acc_r, W_acc)

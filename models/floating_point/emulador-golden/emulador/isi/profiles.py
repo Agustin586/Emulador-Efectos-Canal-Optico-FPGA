@@ -9,8 +9,18 @@ símbolos vecinos pero no la cambia (la SNR la fija el bloque AWGN).
   - gaussian         : pasa-bajos gaussiano diseñado en frecuencia (fase lineal).
   - measured         : respuesta medida, como función H(f) o tabla (f, H).
   - analog           : Bessel o Butterworth desde el prototipo analógico (causal).
-  - K_rule           : cantidad de taps según el ancho de banda y el orden.
+  - design_e         : diseño por defecto del bloque (criterio (e), D3.0b): mínimos
+                       cuadrados en frecuencia pesados por |H_RRC|², K × K.
+  - rc_weight        : |H_RRC(f)|², el peso del criterio (e).
+  - K_rule           : cantidad de taps según el ancho de banda y el orden
+                       (herramienta de análisis; ya no es el K por defecto).
   - energy_captured  : qué fracción de la energía queda en los K taps.
+
+Propuesta de hardware (decisiones 6 y 38, D3.0b): 4 FIR reales (h real), K = 12,
+perfiles gaussiano, Bessel y Butterworth con m = 4, B de 0,3 a 0,5·Rs, criterio
+(e). ``gaussian`` y ``analog`` con truncado quedan como opción ("muestreo") y dan
+el prototipo sin truncar del criterio (e); ``echo`` y ``measured`` (h complejo)
+son de exploración en flotante, fuera de la propuesta de hardware.
 
 Diseño en frecuencia (Ref. A.3, PDF §3.5.3): se muestrea H(f) en la grilla de
 una FFT de L puntos, se antitransforma y se trunca a K taps. No se muestrea la
@@ -21,9 +31,17 @@ from __future__ import annotations
 from collections.abc import Callable, Iterable
 
 import numpy as np
+import scipy.linalg
 from scipy import signal
 
-K_MAX = 32  # taps del FIR en hardware (decisión 6)
+K_MAX = 12  # taps del FIR en hardware (propuesta, D3.0b; antes 32, decisión 6)
+K_MAX_EXPLORE = 32  # límite en exploración en flotante (el K_MAX anterior)
+
+# criterio (e): constantes de los notebooks 08 y 09 (``utils_08``), en muestras a fs
+E_L_REF = 8192  # largo del prototipo sin truncar y de la grilla de frecuencias
+E_D_REF = 2048  # pre-retardo del prototipo analógico
+E_WINDOW = 64  # ventana de más energía del prototipo: referencia de las posiciones
+E_LAGS = (-64, 128)  # posiciones candidatas del primer coeficiente, relativas a esa ventana
 
 
 def normalize_energy(h) -> np.ndarray:
@@ -59,8 +77,8 @@ def echo(echoes: Iterable[tuple[int, complex]], K: int | None = None) -> np.ndar
     echoes = list(echoes)
     ds = [d for d, _ in echoes]
     for d, a in echoes:
-        if int(d) != d or not (1 <= d <= K_MAX - 1):
-            raise ValueError(f"echo: retardo fuera de rango (entero de 1 a {K_MAX - 1}): {d!r}")
+        if int(d) != d or not (1 <= d <= K_MAX_EXPLORE - 1):
+            raise ValueError(f"echo: retardo fuera de rango (entero de 1 a {K_MAX_EXPLORE - 1}): {d!r}")
         if abs(a) >= 1:
             raise ValueError(f"echo: |a| tiene que ser < 1: {a!r}")
     if len(set(ds)) != len(ds):
@@ -68,8 +86,8 @@ def echo(echoes: Iterable[tuple[int, complex]], K: int | None = None) -> np.ndar
     d_max = max(ds, default=0)
     if K is None:
         K = int(d_max) + 1
-    if not (d_max < K <= K_MAX):
-        raise ValueError(f"echo: K tiene que cumplir max(d) = {d_max} < K <= {K_MAX}: {K!r}")
+    if not (d_max < K <= K_MAX_EXPLORE):
+        raise ValueError(f"echo: K tiene que cumplir max(d) = {d_max} < K <= {K_MAX_EXPLORE}: {K!r}")
     h = np.zeros(K, dtype=complex)
     h[0] = 1.0
     for d, a in echoes:
@@ -232,8 +250,87 @@ def energy_captured(design: Callable[[int], np.ndarray], K: int, L: int = 8192) 
     return float(np.sum(np.abs(full[o : o + K]) ** 2))
 
 
+def rc_weight(f: np.ndarray, Rs: float, rolloff: float) -> np.ndarray:
+    """|H_RRC(f)|² = coseno realzado (máximo 1; 0 fuera de (1 + β)·Rs/2). Igual a ``utils_08.rc_weight``."""
+    f1, f2 = (1 - rolloff) * Rs / 2, (1 + rolloff) * Rs / 2
+    af = np.abs(f)
+    W = np.where(af <= f1, 1.0, 0.0)
+    mid = (af > f1) & (af < f2)
+    W[mid] = 0.5 * (1 + np.cos(np.pi / (rolloff * Rs) * (af[mid] - f1)))
+    return W
+
+
+def prototype(kind: str, B: float, fs: float, m: int = 4, L: int = E_L_REF, d: int = E_D_REF) -> np.ndarray:
+    """Perfil sin truncar (L coeficientes, energía unitaria): la referencia del criterio (e).
+
+    - kind: "gaussian", "bessel" o "butter"; m: orden (no se usa con el gaussiano).
+    - Igual a ``utils_08.h_reference``: ``gaussian`` centrado o ``analog`` con pre-retardo d.
+    """
+    if kind == "gaussian":
+        return gaussian(B, fs, K=L, L=L)
+    return analog(kind, B, fs, m, K=L, d=d, L=L)
+
+
+def design_e(kind: str, B: float, fs: float, Rs: float, m: int = 4, K: int = K_MAX, rolloff: float = 0.1,
+             L: int = E_L_REF, d: int = E_D_REF) -> tuple[np.ndarray, int, float]:
+    """Criterio (e): K coeficientes reales por mínimos cuadrados en frecuencia pesados por |H_RRC|².
+
+    Es el cálculo de los notebooks 08 (D1.2) y 09 (``utils_09.design_e``), sin datos:
+
+    1. prototipo sin truncar h_ref (``prototype``) y posición o de su ventana de
+       ``E_WINDOW`` coeficientes con más energía;
+    2. respuesta a aproximar en la banda de la señal, |f| <= (1 + β)·Rs/2:
+       T(f) = H_ref(f)·exp(+j2πf·o/fs), en la grilla de L puntos;
+    3. para cada posición candidata s (``E_LAGS``, relativa a o), el sistema cerrado
+       de K × K  G·h = c, con G[l1, l2] = Σ_f W(f) cos(2πf(l1 − l2)/fs),
+       c[l] = Re Σ_f W(f) T(f) e^{+j2πfl/fs} y W = |H_RRC|²;
+    4. se elige la posición con menor error relativo pesado (E − c·h)/E.
+
+    El FIR resultante es y[n] = Σ_k h[k]·x[n − start − k] ≈ (h_ref * x)[n + o]: en
+    hardware es el FIR causal con h (``start`` solo corre la salida). h sale tal
+    cual del ajuste (no se normaliza la energía: es la ganancia en la banda del
+    prototipo, que tiene energía unitaria).
+
+    - kind, B, fs, m: como en ``prototype`` (B en Hz, fs en Sa/s).
+    - Rs, rolloff: tasa de símbolos y roll-off del RRC del escenario (el peso).
+    - K: cantidad de coeficientes (12 en hardware).
+    - return: (h real de forma (K,), start [muestras], error relativo pesado).
+    """
+    if B <= 0 or fs <= 0 or Rs <= 0:
+        raise ValueError(f"design_e: B, fs y Rs tienen que ser positivos: {B!r}, {fs!r}, {Rs!r}")
+    lags = np.arange(*E_LAGS)
+    if not (1 <= K <= lags.size):
+        raise ValueError(f"design_e: K tiene que cumplir 1 <= K <= {lags.size}: {K!r}")
+    h_ref = prototype(kind, B, fs, m, L, d)
+    e = np.r_[0.0, np.cumsum(np.abs(h_ref) ** 2)]
+    o = int(np.argmax(e[E_WINDOW:] - e[:-E_WINDOW]))
+    f = np.fft.fftfreq(L, 1 / fs)
+    band = np.abs(f) <= (1 + rolloff) * Rs / 2
+    fb = f[band]
+    T = (np.fft.fft(h_ref) * np.exp(2j * np.pi * f * o / fs))[band]
+    W = rc_weight(fb, Rs, rolloff)
+    r = (W[None, :] * np.cos(2 * np.pi * np.outer(np.arange(lags.size), fb) / fs)).sum(-1)
+    G = scipy.linalg.toeplitz(r)
+    a = np.exp(-2j * np.pi * fb[None, :] * lags[:, None] / fs)
+    c = (a.conj() @ (W * T)).real
+    E = float(np.sum(W * np.abs(T) ** 2))
+    best = None
+    for s0 in range(lags.size - K + 1):
+        sl = slice(s0, s0 + K)
+        try:
+            h = scipy.linalg.solve(G[sl, sl], c[sl], assume_a="pos")
+        except (np.linalg.LinAlgError, scipy.linalg.LinAlgWarning):
+            h = np.linalg.lstsq(G[sl, sl], c[sl], rcond=None)[0]
+        err = (E - c[sl] @ h) / E
+        if best is None or err < best[2]:
+            best = (s0, h, err)
+    s0, h, err = best
+    return h, int(lags[s0]), float(err)
+
+
 def K_rule(B: float, Rs: float, m: int) -> int:
-    """Cantidad de taps de los perfiles pasa-bajos (decisión 6).
+    """Cantidad de taps de los perfiles pasa-bajos (decisión 6). **Herramienta de análisis**:
+    desde D3.0b el bloque usa K = 12 (``K_MAX``) por defecto.
 
     K = 32 si B <= 0,4·Rs y m >= 4 (respuesta larga: banda angosta y orden
     alto); K = 16 en los demás casos. El perfil principal (Bessel m = 4,

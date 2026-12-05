@@ -3,25 +3,47 @@
 En simple: la energía de cada símbolo se "chorrea" sobre los vecinos, como si el
 canal tuviera memoria. Se modela con un filtro FIR de respuesta configurable.
 
-Modelo:  y[n] = sum_{k=0}^{K-1} h[k] * x[n-k]   (taps a f_s, K <= 32)
+Modelo:  y[n] = sum_{k=0}^{K-1} h[k] * x[n-k]   (taps a f_s)
+
+Propuesta de hardware (decisiones 6 y 38; D3.0b): **4 FIR reales** (XI, XQ, YI,
+YQ), así que h es real: con h real el FIR complejo de cada polarización son 2
+FIR reales. **K = 12**, perfiles gaussiano, Bessel y Butterworth con **m = 4**,
+**B de 0,3 a 0,5·Rs** (0,4 por defecto) y diseño por el **criterio (e)**
+(mínimos cuadrados en frecuencia pesados por |H_RRC|², ``isi.design_e``).
+
+Modos (``mode``):
+  "hardware" (por defecto): lo que admite el FIR del hardware. Perfiles
+      "gaussian", "bessel" y "butter" con K = 12, m = 4 y 0,3 <= B_rel <= 0,5
+      (B >= 0,6·Rs no se puede representar a 1,2 sps: notebook 09, E18). Con
+      "taps", "echo" o "measured" solo se aceptan h reales de hasta 12
+      coeficientes (el bypass por defecto, [1], es uno). **Si h es complejo, lanza
+      ValueError:** el FIR de hardware solo admite h real; esos perfiles se aplican
+      en frecuencia (fusión con la CD, H̄ = H_CD · H_ISI, sin costo extra).
+  "explore": exploración en flotante, sin esos límites (K hasta 32, cualquier m
+      y B > 0, h complejo).
 
 Parámetros:
   profile    : de dónde salen los taps (``emulador/isi/profiles.py``):
-                 "taps"     : ``taps`` tal cual (por defecto, [1]: sin distorsión);
-                 "echo"     : camino principal + ``echoes``;
                  "gaussian" : pasa-bajos gaussiano con -3 dB en B = B_rel·Rs;
-                 "measured" : respuesta medida ``H_measured``;
                  "bessel"   : Bessel de orden ``order`` con -3 dB en B (fase casi
-                              lineal; perfil principal con m = 4, B = 0,6·Rs, K = 16);
-                 "butter"   : Butterworth de orden ``order`` (perfil de estrés).
-               Todos menos "taps" salen con energía unitaria.
-  taps       : coeficientes h[k], complejos (profile="taps").
+                              lineal);
+                 "butter"   : Butterworth de orden ``order``;
+                 "taps"     : ``taps`` tal cual (por defecto, [1]: sin distorsión);
+               fuera de la propuesta de hardware (exploración; h complejo):
+                 "echo"     : camino principal + ``echoes``;
+                 "measured" : respuesta medida ``H_measured``.
+  design     : diseño de gaussian, bessel y butter: "e" (por defecto, criterio
+               (e), h tal cual sale del ajuste) o "sampling" (muestreo en
+               frecuencia y truncado, el diseño anterior; energía unitaria).
+  mode       : "hardware" (por defecto) o "explore".
+  taps       : coeficientes h[k] (profile="taps").
   Rs         : tasa de símbolos [Bd]; con sps da fs = Rs·sps.
   sps        : muestras por símbolo.
-  B_rel      : ancho de banda a -3 dB relativo a Rs (B = B_rel·Rs).
-  order      : orden m del filtro; entra en la regla de K.
-  K          : cantidad de taps (<= 32). None -> K_rule(B, Rs, order) para
-               gaussian, measured, bessel y butter; max(d_i) + 1 para echo.
+  rolloff    : roll-off del RRC del escenario (peso del criterio (e)).
+  B_rel      : ancho de banda a -3 dB relativo a Rs (B = B_rel·Rs); 0,4 por defecto.
+  order      : orden m del filtro (4).
+  K          : cantidad de taps; None -> 12. En hardware solo 12; en exploración
+               hasta 32 (``K_rule`` queda como herramienta de análisis).
   echoes     : pares (d_i, a_i) del perfil "echo": retardo en muestras y
                amplitud compleja, |a_i| < 1.
   H_measured : respuesta medida del perfil "measured": función H(f) con f en Hz,
@@ -36,7 +58,8 @@ Retardo (GUIA_ISI_CD.md §1, decisión 8):
     filtra y se descartan las primeras k0 muestras, así el largo se mantiene.
     El retardo fraccionario (si el cursor no está bien definido) no se corrige:
     le toca al receptor.
-  - ``coefficients()`` devuelve {"h": h}.
+  - ``coefficients()`` devuelve {"h": h}. Con el criterio (e), ``start`` es la
+    posición del ajuste (``design_e``), solo informativa.
 """
 from __future__ import annotations
 
@@ -46,10 +69,20 @@ import numpy as np
 
 from ..common import Block
 from ..config import Scenario
-from ..isi import K_rule, analog, echo, gaussian, isi_apply, measured
-from ..isi.profiles import K_MAX
+from ..isi import analog, design_e, echo, gaussian, isi_apply, measured
+from ..isi.profiles import K_MAX, K_MAX_EXPLORE
 
 PROFILES = ("taps", "echo", "gaussian", "measured", "bessel", "butter")
+DESIGNED = ("gaussian", "bessel", "butter")
+MODES = ("hardware", "explore")
+DESIGNS = ("e", "sampling")
+B_REL_HW = (0.3, 0.5)  # rango de B/Rs en hardware (propuesta; B >= 0,6 no se representa a 1,2 sps, E18)
+ORDER_HW = 4
+_ERR_COMPLEX = (
+    "isi: el FIR de hardware (4 FIR reales) solo admite h real; los perfiles con h complejo "
+    "(taps, echo, measured) se aplican en frecuencia, fusionados con la CD (H̄ = H_CD · H_ISI, "
+    "sin costo extra). Para explorarlos en flotante: mode='explore'"
+)
 
 
 @dataclass
@@ -58,47 +91,74 @@ class ISI(Block):
     profile: str = "taps"
     Rs: float = 32e9
     sps: int = 2
-    B_rel: float = 0.6
-    order: int = 4
+    B_rel: float = 0.4
+    order: int = ORDER_HW
     K: int | None = None
     echoes: tuple = ()
     H_measured: object = None
+    mode: str = "hardware"
+    design: str = "e"
+    rolloff: float = 0.1
     name = "isi"
 
     def __post_init__(self):
         if self.profile not in PROFILES:
             raise ValueError(f"isi: perfil desconocido {self.profile!r} (opciones: {PROFILES})")
+        if self.mode not in MODES:
+            raise ValueError(f"isi: mode tiene que ser uno de {MODES}: {self.mode!r}")
+        if self.design not in DESIGNS:
+            raise ValueError(f"isi: design tiene que ser uno de {DESIGNS}: {self.design!r}")
         if self.Rs <= 0 or self.sps < 1 or self.B_rel <= 0:
             raise ValueError(f"isi: Rs, sps y B_rel tienen que ser positivos: {self.Rs!r}, {self.sps!r}, {self.B_rel!r}")
+        hw = self.mode == "hardware"
+        if hw and self.profile in DESIGNED:
+            lo, hi = B_REL_HW
+            if not (lo - 1e-12 <= self.B_rel <= hi + 1e-12):
+                raise ValueError(
+                    f"isi: en modo hardware B_rel tiene que estar entre {lo} y {hi}: {self.B_rel!r} "
+                    "(B >= 0,6·Rs no se puede representar a 1,2 sps, notebook 09, E18); para otro B, mode='explore'"
+                )
+            if self.profile != "gaussian" and self.order != ORDER_HW:
+                raise ValueError(f"isi: en modo hardware el orden es m = {ORDER_HW}: {self.order!r}; otro m, mode='explore'")
+            if self.K is not None and self.K != K_MAX:
+                raise ValueError(f"isi: en modo hardware K = {K_MAX} fijo: {self.K!r}; otro K, mode='explore'")
+        self.start = None
         h = np.asarray(self._design(), dtype=complex)
-        if h.ndim != 1 or not (1 <= h.size <= K_MAX):
-            raise ValueError(f"isi: taps tiene que ser 1-D con 1 <= K <= {K_MAX}: forma {h.shape}")
+        k_max = K_MAX if hw else K_MAX_EXPLORE
+        if h.ndim != 1 or not (1 <= h.size <= k_max):
+            raise ValueError(f"isi: taps tiene que ser 1-D con 1 <= K <= {k_max} (modo {self.mode}): forma {h.shape}")
+        if hw and np.any(h.imag != 0):
+            raise ValueError(_ERR_COMPLEX)
         self.h = h
         self.delay_samples = int(np.argmax(np.abs(h)))
 
     @classmethod
     def from_scenario(cls, esc: Scenario, **kw) -> ISI:
-        """Toma Rs y sps del escenario; el resto de los campos va en ``kw``."""
-        return cls(Rs=esc.Rs, sps=esc.sps, **kw)
+        """Toma Rs, sps y el roll-off del escenario; el resto de los campos va en ``kw``."""
+        return cls(Rs=esc.Rs, sps=esc.sps, rolloff=esc.rolloff, **kw)
 
     def _design(self) -> np.ndarray:
-        """Taps según ``profile``, en SI (fs = Rs·sps, B = B_rel·Rs)."""
+        """Taps según ``profile`` y ``design``, en SI (fs = Rs·sps, B = B_rel·Rs)."""
         if self.profile == "taps":
             return self.taps
         if self.profile == "echo":
             return echo(self.echoes, K=self.K)
-        fs = self.Rs * self.sps
+        fs = float(self.Rs * self.sps)
         B = self.B_rel * self.Rs
-        K = self.K if self.K is not None else K_rule(B, self.Rs, self.order)
-        if not (1 <= K <= K_MAX):
-            raise ValueError(f"isi: K tiene que cumplir 1 <= K <= {K_MAX}: {K!r}")
+        K = self.K if self.K is not None else K_MAX
+        k_max = K_MAX if self.mode == "hardware" else K_MAX_EXPLORE
+        if not (1 <= K <= k_max):
+            raise ValueError(f"isi: K tiene que cumplir 1 <= K <= {k_max} (modo {self.mode}): {K!r}")
+        if self.profile == "measured":
+            if self.H_measured is None:
+                raise ValueError('isi: profile="measured" necesita H_measured')
+            return measured(self.H_measured, fs, K)
+        if self.design == "e":
+            h, self.start, _ = design_e(self.profile, B, fs, self.Rs, self.order, K, self.rolloff)
+            return h
         if self.profile == "gaussian":
             return gaussian(B, fs, K)
-        if self.profile in ("bessel", "butter"):
-            return analog(self.profile, B, fs, self.order, K)
-        if self.H_measured is None:
-            raise ValueError('isi: profile="measured" necesita H_measured')
-        return measured(self.H_measured, fs, K)
+        return analog(self.profile, B, fs, self.order, K)
 
     def process_hw(self, x: np.ndarray) -> np.ndarray:
         """FIR causal, retrasado ``delay_samples`` muestras (como el hardware)."""

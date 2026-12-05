@@ -589,7 +589,8 @@ def test_from_scenario():
     assert cd.fs == 200e9 and cd.wavelength_nm == pytest.approx(1560.0) and cd.length_km == 50.0
     isi = ISI.from_scenario(esc, profile="gaussian")
     assert (isi.Rs, isi.sps) == (100e9, 2)
-    assert np.max(np.abs(isi.coefficients()["h"] - ISI(profile="gaussian").coefficients()["h"])) < TOL
+    # criterio (e) (D3.0b): mismos taps hasta el error numérico del ajuste K × K
+    assert np.max(np.abs(isi.coefficients()["h"] - ISI(profile="gaussian").coefficients()["h"])) < 1e-8
 
 
 # --------------------------------------------------------------------------
