@@ -571,11 +571,14 @@ def fifo_list(plan: Plan, Pf: int, W_d: int) -> list[dict]:
     return out
 
 
-def cd_count_mixed(P: int, W_d: int, W_c: int, plan: Plan, V: int, n_pol: int = 2, w8mux_reg: bool = True) -> ub.CdCount:
+def cd_count_mixed(P: int, W_d: int, W_c: int, plan: Plan, V: int, n_pol: int = 2, w8mux_reg: bool = True,
+                   r_reg: bool = False) -> ub.CdCount:
     """Conteo de la CD (overlap-save) con el plan; mismos costos por pieza que ``utils_09c.cd_count_decomp``.
 
     n_pol: polarizaciones (2 en el emulador; 1 para comparar con CDC). Piezas nuevas (sin caracterizar):
     mariposa radix-3 (sumadores y ×√3/2 en CSD) y la ROM de los rotadores variables con más de 64 valores.
+    r_reg (D2.13): mariposas de r entradas con un registro entre capas (el que pide la radix-4 a 375 MHz si
+    no cierra en un ciclo); agrega la fila "registros internos de las mariposas de r entradas".
     """
     L = plan.L
     M = L - V
@@ -584,20 +587,29 @@ def cd_count_mixed(P: int, W_d: int, W_c: int, plan: Plan, V: int, n_pol: int = 
     C = L // Pf
     nT = 2 * n_pol
     rows = []
-    # mariposas radix-2: 2·Pf sumadores por capa; FF: un registro por mariposa (por capa con style "2", por grupo con "r")
-    lut_b = ff_b = 0
+    # mariposas radix-2: 2·Pf sumadores por capa; FF: un registro por mariposa (por capa con style "2", por grupo con "r").
+    # D2.13: con style "r", las mariposas de r > 2 entradas van en su propia fila (se calibran con la radix-4 medida)
+    lut_b = ff_b = lut_r = ff_r = 0
     for s, b in plan.spans:
         if plan.radices[s] == 3:
             continue
-        if plan.style == "2":
+        if plan.style == "2" or b == 1:
             lut_b += b * 2 * Pf * (W_d + 1)
             ff_b += b * Pf * 2 * W_d
         else:
-            lut_b += sum(2 * Pf * (W_d + 1 + m) for m in range(b))
-            ff_b += Pf * 2 * W_d
+            lut_r += sum(2 * Pf * (W_d + 1 + m) for m in range(b))
+            ff_r += Pf * 2 * W_d
     n2 = sum(r == 2 for r in plan.radices)
-    rows.append({"componente": "sumadores de mariposa", "LUT": nT * lut_b, "FF": nT * ff_b, "DSP": 0,
-                 "nota": f"{n2} capas radix-2, 2·{Pf} sumadores reales por capa" + (" (mariposas de r entradas: un registro por grupo)" if plan.style == "r" else "")})
+    if lut_b:
+        rows.append({"componente": "sumadores de mariposa", "LUT": nT * lut_b, "FF": nT * ff_b, "DSP": 0,
+                     "nota": f"{n2} capas radix-2, 2·{Pf} sumadores reales por capa"})
+    if lut_r:
+        rows.append({"componente": "sumadores de mariposa (r entradas)", "LUT": nT * lut_r, "FF": nT * ff_r, "DSP": 0,
+                     "nota": "mariposas de r entradas: capas exactas y un registro por grupo"})
+    if plan.style == "r" and r_reg:
+        ff_i = sum(2 * Pf * (W_d + 1 + m) for s, b in plan.spans if plan.radices[s] == 2 for m in range(b - 1))
+        rows.append({"componente": "registros internos de las mariposas de r entradas", "LUT": 0, "FF": nT * ff_i, "DSP": 0,
+                     "nota": "un registro entre capas dentro de cada mariposa (D2.13)"})
     # mariposas radix-3 (sin caracterizar): una por carril (usada 1 de cada 3 ciclos), 12 sumadores y ×√3/2 en dos componentes
     n3 = sum(r == 3 for r in plan.radices)
     if n3:
@@ -680,19 +692,26 @@ def cd_count_mixed(P: int, W_d: int, W_c: int, plan: Plan, V: int, n_pol: int = 
 
 
 KCOMP = dict(uc.KCOMP)
-KCOMP.update({"mariposas radix-3: sumadores (sin caracterizar)": "bfly", "mariposas radix-3: ×√3/2 (sin caracterizar)": "rot"})
+KCOMP.update({"mariposas radix-3: sumadores (sin caracterizar)": "bfly", "mariposas radix-3: ×√3/2 (sin caracterizar)": "rot",
+              "sumadores de mariposa (r entradas)": "bfly r4"})  # D2.13: K["bfly r4"] (si no está, K["bfly"])
+ROM_ROWS = ("rotadores variables (3 DSP)", "rotadores generales con mux contra 1 o trivial (3 DSP + mux de coeficiente)")
 
 
-def totals(c: ub.CdCount, K: dict, ROTDSP: dict) -> dict:
-    """Totales calibrados (``utils_09c.calibrated``) más BRAM36 y URAM de las memorias."""
+def totals(c: ub.CdCount, K: dict, ROTDSP: dict, ROTVAR=None) -> dict:
+    """Totales calibrados (``utils_09c.calibrated``) más BRAM36 y URAM de las memorias.
+
+    ROTVAR (D2.13): función C -> {"LUT", "FF", "DSP"} con el costo medido de un rotador con ROM de C palabras
+    (incluye sus registros); si se da, reemplaza el conteo de las filas de rotadores con ROM.
+    """
     lut = ff = dsp = 0.0
     for r in c.rows:
-        if r["componente"].endswith("(en DSP)"):
+        if r["componente"].endswith("(en DSP)") or (ROTVAR is not None and r["componente"] in ROM_ROWS):
             n_rot = r["DSP"] // 3
-            lut += n_rot * ROTDSP["LUT"]; ff += n_rot * ROTDSP["FF"]; dsp += n_rot * ROTDSP["DSP"]
+            pc = ROTDSP if r["componente"].endswith("(en DSP)") else ROTVAR(c.C)
+            lut += n_rot * pc["LUT"]; ff += n_rot * pc["FF"]; dsp += n_rot * pc["DSP"]
             continue
         k = KCOMP.get(r["componente"])
-        kl = K.get(k, K.get("w8", 1.0) if k.startswith("w8") else 1.0) if k else 1.0
+        kl = (K.get(k, K.get("bfly", 1.0)) if k == "bfly r4" else K.get(k, K.get("w8", 1.0) if k.startswith("w8") else 1.0)) if k else 1.0
         lut += r["LUT"] * kl
         ff += r["FF"] * K["ff"]
         dsp += r["DSP"] * K["dsp"]
