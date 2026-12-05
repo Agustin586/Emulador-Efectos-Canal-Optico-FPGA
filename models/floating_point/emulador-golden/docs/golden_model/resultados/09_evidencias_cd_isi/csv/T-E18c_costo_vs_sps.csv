@@ -1,0 +1,5 @@
+sps,f_s GS/s,"factor de recursos (∝ f_s) contra 1,2",P en tiempo real a 375 MHz,Nyquist / R_s,"margen sobre 0,55·R_s [GHz]",R de la CD a 200 ps/nm [muestras],L mínimo con V = L/4 ≥ R − 1,"K de la ISI para el mismo tiempo (K = 12 a 1,2)"
+"1,2",72,1,192,0.6,3,9,32,12
+"1,5",90,1.25,240,0.75,12,13,64,15
+2,120,1.66667,320,1,27,23,128,20
+4,240,3.33333,640,2,87,93,512,40

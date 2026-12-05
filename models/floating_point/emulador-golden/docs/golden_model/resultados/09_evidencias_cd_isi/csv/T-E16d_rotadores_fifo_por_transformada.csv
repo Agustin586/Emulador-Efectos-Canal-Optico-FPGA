@@ -1,0 +1,6 @@
+config.,"(L, V)",P_FFT,triviales (const. / mux),W8 (const. / mux / var.),constantes generales (const. / mux),variables con ROM,rotadores en DSP,ROM [palabras],mariposas radix-2 / radix-3,FIFO (capas con d ≥ P_FFT),FIFO: d,FIFO: muestras / bits,FIFO en FF (modelo),FIFO en SRL [LUT],FIFO en BRAM36
+a,"(128, 32)",16,9 / 16,4 / 0 / 2,4 / 0,29,33,8,56 / 0,3,"[64, 32, 16]",224 / 7616,7616,1632,24
+b,"(128, 64)",16,9 / 16,4 / 0 / 2,4 / 0,29,33,8,56 / 0,3,"[64, 32, 16]",224 / 7616,7616,1632,24
+c,"(256, 128)",16,9 / 32,4 / 0 / 1,4 / 0,30,34,16,64 / 0,4,"[128, 64, 32, 16]",480 / 16320,16320,2176,32
+d,"(384, 192)",16,9 / 16,4 / 0 / 2,4 / 0,45,49,24,56 / 16,4,"[128, 64, 32, 16]",736 / 25024,25024,2176,32
+ref.,"(128, 32)",64,53 / 1,20 / 2 / 0,56 / 60,0,116,0,224 / 0,1,[64],128 / 4352,4352,2176,31

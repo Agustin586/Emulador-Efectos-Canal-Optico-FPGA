@@ -1,0 +1,9 @@
+RMS,config.,"(L, V)",FFT,16 carriles = 64 carriles = cd_fft (bit a bit),SQNR interna contra su flotante [dB],cumple 60 dB,NRMSE salida Q1.15 contra cd_reference,cumple 1e-2,saturaciones
+0.2,a,"(128, 32)",radix-2²,True,67.2137,True,0.00253297,True,0
+0.2,b,"(128, 64)",radix-2²,—,67.1763,True,0.00134135,True,0
+0.2,c,"(256, 128)",radix-2²,—,65.0561,True,0.000635956,True,0
+0.2,d,"(384, 192)",radix-3 + radix-2²,—,63.4374,True,0.000683581,True,0
+0.25,a,"(128, 32)",radix-2²,True,68.0213,True,0.00278681,True,2
+0.25,b,"(128, 64)",radix-2²,—,67.9949,True,0.0017753,True,2
+0.25,c,"(256, 128)",radix-2²,—,66.1018,True,0.00131317,True,2
+0.25,d,"(384, 192)",radix-3 + radix-2²,—,64.2188,True,0.00133397,True,2

@@ -856,6 +856,14 @@ jupyter nbconvert --to notebook --execute --inplace notebooks/02_isi_generica.ip
 - Configuración vigente contra P (G-E9a): separadas entran solo con P = 48 (2640 DSP, 61,8 %; 170 943 LUT, 40,2 %); fusionadas entran con P = 48 y 96; con P = 192 (2 instancias de P = 96) no entra ninguna (la CD sola pide 133 % de DSP).
 - Fusión con P = 48 (mismo modelo que E14): radix-2² **1776 DSP, 96 869 LUT y 86 010 FF**, exactamente la CD sola (ahorra la ISI entera: 864 DSP, 74 075 LUT, 81 189 FF); 2³·2⁴ 1296 DSP, 120 949 LUT y 100 741 FF.
 
+**D2.12 · Estudios E16 (FFT de 16 carriles), E17 (radix) y E18 (sobremuestreo)** (notebook 09 y `notebooks/utils_09d.py`; sin Vivado ni cambios en el núcleo; no cambia ninguna decisión)
+- **E16, FFT de 16 carriles por polarización** (referencia: el grupo de CDC, 8 muestras por ciclo a 184,32 MHz, FFT de 384 con radix-3 y una polarización). Configuraciones a (128, 32) con P = 12, b (128, 64), c (256, 128) y d (384, 192), estas tres con P = 8. Todas cumplen 1e-2 (peor caso 2,5e-3 en a) y entran con margen: CD + ISI separadas 708, 708, 720 y 900 DSP (16,6 a 21,1 %). Tasa por polarización a 375 MHz: 4,5 GS/s en a (6,25 % de 72 GS/s) y 3 GS/s en b, c y d. Con (128, 32), la salida con 16 y con 64 carriles es idéntica bit a bit (T-E16f).
+- **Recomendada con 16 carriles: a (128, 32)**: el mismo (L, V) y los mismos bits de la decisión 36, 12 muestras por ciclo y el menor costo por muestra. b (128, 64) si la interfaz tiene que ser 8. No hay otro (L, V) para proponer: la decisión 36 no cambia.
+- Sin caracterizar con 16 carriles: el rotador variable con ROM (8 a 24 palabras, 29 a 45 por transformada) y la mariposa radix-3 (solo d). Si se sigue con 16 carriles, se propone sintetizarlos antes de decidir.
+- **E17, radix:** con 64 carriles la radix-2² tiene la menor cantidad de LUT (96 869) con 1776 DSP; las de menos DSP (radix-8 y 2³·2⁴, 1296) piden 16 000 a 24 000 LUT más y piezas sin caracterizar. La radix-2² con la R2 al final (2²·2²·2²·2) ahorra 288 DSP con +7256 LUT y 30 rotadores variables (hallazgo, sin proponer). L = 384 con radix-3: +39 % de DSP contra (128, 64) a la misma tasa. Todas cumplen 60 dB con (17, 12).
+- **E18, sobremuestreo:** a 1,2 sps la CD y la ISI con B ≤ 0,5·Rs se representan exactamente (NRMSE ≤ 1,1e-15 contra 4 sps con interpolación ideal; la señal ocupa 0,55·Rs y Nyquist está en 0,6·Rs). Las diferencias con `resample_poly` (4,1e-3) y con el receptor a la sps nativa vienen del remuestreador y de la grilla de fases del receptor. Los recursos escalan como sps/1,2 (×3,33 a 4 sps). B ≥ 0,6·Rs no es representable (T-E18d).
+- **Pendiente con el equipo:** la entrada por ciclo es la interfaz común de todos los bloques. Hoy son 48 (decisión 36), 12 u 8 con 16 carriles; el documento común dice 192.
+
 ## 4. Checklist
 
 Cada casilla es una tarea atómica: un commit y un push (ver §3.0). Se marca en el mismo commit que la completa.
@@ -930,6 +938,7 @@ Cada casilla es una tarea atómica: un commit y un push (ver §3.0). Se marca en
 - [x] D2.9 · Guía: conteo de la CD corregido (1776 DSP) y reserva 2³·2⁴ en la decisión 36; notebook 09: T-E11c corregido y E14 (P = 96, ISI separada o fusionada)
 - [x] D2.10 · Caracterización: rotador W8 a (17, 12) y 375 MHz (constante cierra con +0,015 ns; con multiplexor no cierra, registro intermedio); estimaciones del notebook 09 actualizadas
 - [x] D2.11 · Notebook 09: figuras y tablas actualizadas al contexto vigente (auditoría; G-E9a, G-E4, G-E3d, G-E3a, G-E12a y T-E8 regeneradas); fusión con P = 48
+- [x] D2.12 · Notebook 09: E16 (FFT de 16 carriles; recomendada (128, 32) con P = 12), E17 (comparación de radix) y E18 (sobremuestreo: 1,2 sps alcanza con B ≤ 0,5·Rs); estudios, sin cambiar decisiones
 
 **Por hacer (no implementar hasta que el equipo decida RMS común, P y carga de parámetros)**
 - [ ] a · Pasar las decisiones 35 y 36 al núcleo del golden en flotante: `cd_overlap_save` y `cd_fft.py` con V = L/4, (L, V) = (128, 32) y validación de CD efectiva \|D\|·z·(λ/1550 nm)² ≤ 200 ps/nm.

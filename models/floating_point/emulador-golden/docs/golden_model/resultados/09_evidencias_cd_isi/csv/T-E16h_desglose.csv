@@ -1,0 +1,39 @@
+config.,componente,LUT,FF,DSP,nota
+a,sumadores de mariposa,16128,15232,0,"7 capas radix-2, 2·16 sumadores reales por capa"
+a,rotadores constantes generales (en DSP),0,0,48,4 por transformada
+a,rotadores generales con mux contra 1 o trivial (3 DSP + mux de coeficiente),0,0,0,0 por transformada
+a,rotadores variables (3 DSP),2784,0,348,29 por transformada; ROM de 8 palabras por carril
+a,rotadores W8,4160,544,0,4 por transformada
+a,W8 alternantes (W8 + mux de signo),0,0,0,0 por transformada
+a,W8 variables (W8 + mux),2352,1032,0,2 por transformada
+a,triviales alternantes (mux),2176,0,0,16 por transformada
+a,"×H̄ (multiplicador complejo, 3 DSP)",0,0,96,16 por polarización
+a,retardos entre ciclos (primeras etapas),0,30464,0,"capas con d >= 16: d = [64, 32, 16]"
+a,reordenamiento de entrada (incluye solapamiento de 32),2048,2048,0,"mux por bit, entrada Q1.15 compleja"
+a,reordenamiento de salida,1536,1792,0,
+d,sumadores de mariposa,16128,15232,0,"7 capas radix-2, 2·16 sumadores reales por capa"
+d,mariposas radix-3: sumadores (sin caracterizar),14592,6528,0,16 mariposas por transformada (una por carril)
+d,mariposas radix-3: ×√3/2 (sin caracterizar),10752,0,0,CSD de 1774: 4 dígitos
+d,rotadores constantes generales (en DSP),0,0,48,4 por transformada
+d,rotadores generales con mux contra 1 o trivial (3 DSP + mux de coeficiente),0,0,0,0 por transformada
+d,rotadores variables (3 DSP),4320,0,540,45 por transformada; ROM de 24 palabras por carril
+d,rotadores W8,4160,544,0,4 por transformada
+d,W8 alternantes (W8 + mux de signo),0,0,0,0 por transformada
+d,W8 variables (W8 + mux),2352,1032,0,2 por transformada
+d,triviales alternantes (mux),2176,0,0,16 por transformada
+d,"×H̄ (multiplicador complejo, 3 DSP)",0,0,96,16 por polarización
+d,retardos entre ciclos (primeras etapas),0,100096,0,"capas con d >= 16: d = [128, 64, 32, 16]"
+d,reordenamiento de entrada (incluye solapamiento de 192),6144,12288,0,"mux por bit, entrada Q1.15 compleja"
+d,reordenamiento de salida,3072,11776,0,
+ref.,sumadores de mariposa,64512,60928,0,"7 capas radix-2, 2·64 sumadores reales por capa"
+ref.,rotadores constantes generales (en DSP),0,0,672,56 por transformada
+ref.,rotadores generales con mux contra 1 o trivial (3 DSP + mux de coeficiente),5760,0,720,60 por transformada
+ref.,rotadores variables (3 DSP),0,0,0,0 por transformada; ROM de 2 palabras por carril
+ref.,rotadores W8,20800,2720,0,20 por transformada
+ref.,W8 alternantes (W8 + mux de signo),2352,1032,0,2 por transformada
+ref.,W8 variables (W8 + mux),0,0,0,0 por transformada
+ref.,triviales alternantes (mux),136,0,0,1 por transformada
+ref.,"×H̄ (multiplicador complejo, 3 DSP)",0,0,384,64 por polarización
+ref.,retardos entre ciclos (primeras etapas),0,17408,0,capas con d >= 64: d = [64]
+ref.,reordenamiento de entrada (incluye solapamiento de 32),4096,2048,0,"mux por bit, entrada Q1.15 compleja"
+ref.,reordenamiento de salida,3072,3072,0,

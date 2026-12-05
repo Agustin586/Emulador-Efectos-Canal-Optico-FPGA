@@ -1,0 +1,19 @@
+perfil,B / R_s,"|H| en 0,55·R_s [dB]","|H| en 0,6·R_s (Nyquist a 1,2 sps) [dB]","−3 dB dentro de la banda representable a 1,2 sps",EVM sin ecualizar [%],"salto en Nyquist a 1,2 sps (08)","K del FIR (b) 1e-2 a 1,2 sps (08)"
+gaussiano,0.3,-10.118,-12.0412,True,25.241,,
+gaussiano,0.4,-5.69135,-6.77317,True,15.1884,,
+gaussiano,0.5,-3.64246,-4.33483,True,9.99264,,
+gaussiano,0.6,-2.52949,-3.0103,False,7.03598,,
+gaussiano,0.8,-1.42284,-1.69329,False,4.0098,,
+gaussiano,1,-0.910616,-1.08371,False,2.58227,,
+Bessel m=4,0.3,-11.3345,-13.4054,True,27.3423,0.271117,13
+Bessel m=4,0.4,-6.11727,-7.42182,True,15.5652,0.0487222,7
+Bessel m=4,0.5,-3.71317,-4.50786,True,9.89685,0.695665,30
+Bessel m=4,0.6,-2.49225,-3.0103,False,7.7574,1.21426,51
+Bessel m=4,0.8,-1.35677,-1.62708,False,3.84008,,
+Bessel m=4,1,-0.856571,-1.02396,False,2.47066,,
+Butterworth m=4,0.3,-21.0932,-24.0993,True,42.8471,0.122014,11
+Butterworth m=4,0.4,-11.3915,-14.2535,True,24.0042,0.367992,15
+Butterworth m=4,0.5,-4.97426,-7.24261,True,11.0909,0.520671,21
+Butterworth m=4,0.6,-1.75666,-3.0103,False,5.06652,0,9
+Butterworth m=4,0.8,-0.211518,-0.414373,False,6.56891,,
+Butterworth m=4,1,-0.0362138,-0.072339,False,1.48681,,
