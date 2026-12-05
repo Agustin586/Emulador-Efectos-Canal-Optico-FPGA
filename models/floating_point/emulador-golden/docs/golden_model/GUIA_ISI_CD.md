@@ -864,6 +864,14 @@ jupyter nbconvert --to notebook --execute --inplace notebooks/02_isi_generica.ip
 - **E18, sobremuestreo:** a 1,2 sps la CD y la ISI con B ≤ 0,5·Rs se representan exactamente (NRMSE ≤ 1,1e-15 contra 4 sps con interpolación ideal; la señal ocupa 0,55·Rs y Nyquist está en 0,6·Rs). Las diferencias con `resample_poly` (4,1e-3) y con el receptor a la sps nativa vienen del remuestreador y de la grilla de fases del receptor. Los recursos escalan como sps/1,2 (×3,33 a 4 sps). B ≥ 0,6·Rs no es representable (T-E18d).
 - **Pendiente con el equipo:** la entrada por ciclo es la interfaz común de todos los bloques. Hoy son 48 (decisión 36), 12 u 8 con 16 carriles; el documento común dice 192.
 
+**D2.13 · Caracterización: rotador variable con ROM y mariposa radix-4 a (17, 12)** (Vivado 2024.2, xczu48dr-fsvg1517-2-e, 375 MHz, fuera de contexto; `caracterizacion_lut`: `rtl/rot_var_rom_c8.v` y `rot_var_rom_c24.v` generados por `gen_rot_var_rom.py`, `rtl/bfly_r4.v`, `run.tcl -tclargs`; notebook 09: T-E19a, T-E19, E16 y E17 actualizados; no cambia ninguna decisión)
+- **Rotador variable con ROM** (3 DSP con la ROM delante del puerto B; palabras K1 = C, K2 = S − C, K3 = C + S en 13 bits, el 1 trivial exacto; ROM de un carril real): 8 palabras 9 LUT, 3 FF y 3 DSP; 24 palabras 19 LUT, 5 FF y 3 DSP; WNS +1,119 ns en los dos. El conteo daba 24 LUT y 0 FF.
+- **Mariposa radix-4** de 4 entradas, exacta: sin registro interno 250 LUT, 288 FF, WNS +0,265 ns (cierra; factor 0,845 contra el conteo); con registro interno 280 LUT, 432 FF, WNS +1,687 ns.
+- **E16:** DSP sin cambios; de 900 a 1740 LUT menos y de 348 a 900 FF más. La recomendación sigue siendo (128, 32) con 16 carriles: 492 DSP, 28 251 LUT y 50 758 FF (CD, 2 polarizaciones).
+- **E17:** con las piezas medidas, la **radix-4 4·4·4·2 es mejor que la radix-2² con 16 carriles** (420 DSP, 26 103 LUT y 44 732 FF contra 492 / 28 251 / 50 758) **y con 64** (1488 / 93 587 / 61 153 contra 1776 / 96 869 / 86 010), con la misma SQNR. Si la mariposa necesitara el registro interno en el diseño completo, conserva el ahorro de DSP y queda con +2478 LUT y +2412 FF con 64 carriles.
+- **Propuesta para revisar con el equipo, sin cambiar la decisión 36:** radix-4 4·4·4·2 en lugar de radix-2² (mismos (L, V), bits y H̄). Antes, implementar una transformada completa para confirmar que la mariposa de 4 entradas cierra 375 MHz en contexto.
+- Sin caracterizar: la mariposa radix-3, la de 8 entradas y las FIFO en SRL. E9 a E15 siguen con el conteo anterior de los rotadores variables (la vigente con 64 carriles no tiene).
+
 ## 4. Checklist
 
 Cada casilla es una tarea atómica: un commit y un push (ver §3.0). Se marca en el mismo commit que la completa.
@@ -939,6 +947,7 @@ Cada casilla es una tarea atómica: un commit y un push (ver §3.0). Se marca en
 - [x] D2.10 · Caracterización: rotador W8 a (17, 12) y 375 MHz (constante cierra con +0,015 ns; con multiplexor no cierra, registro intermedio); estimaciones del notebook 09 actualizadas
 - [x] D2.11 · Notebook 09: figuras y tablas actualizadas al contexto vigente (auditoría; G-E9a, G-E4, G-E3d, G-E3a, G-E12a y T-E8 regeneradas); fusión con P = 48
 - [x] D2.12 · Notebook 09: E16 (FFT de 16 carriles; recomendada (128, 32) con P = 12), E17 (comparación de radix) y E18 (sobremuestreo: 1,2 sps alcanza con B ≤ 0,5·Rs); estudios, sin cambiar decisiones
+- [x] D2.13 · Caracterización: rotador variable con ROM (8 y 24 palabras) y mariposa radix-4 a (17, 12); E16 y E17 actualizados (radix-4 4·4·4·2 mejor que radix-2²: propuesta, sin cambiar la decisión 36)
 
 **Por hacer (no implementar hasta que el equipo decida RMS común, P y carga de parámetros)**
 - [ ] a · Pasar las decisiones 35 y 36 al núcleo del golden en flotante: `cd_overlap_save` y `cd_fft.py` con V = L/4, (L, V) = (128, 32) y validación de CD efectiva \|D\|·z·(λ/1550 nm)² ≤ 200 ps/nm.

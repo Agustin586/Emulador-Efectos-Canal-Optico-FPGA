@@ -694,14 +694,14 @@ def cd_count_mixed(P: int, W_d: int, W_c: int, plan: Plan, V: int, n_pol: int = 
 KCOMP = dict(uc.KCOMP)
 KCOMP.update({"mariposas radix-3: sumadores (sin caracterizar)": "bfly", "mariposas radix-3: ×√3/2 (sin caracterizar)": "rot",
               "sumadores de mariposa (r entradas)": "bfly r4"})  # D2.13: K["bfly r4"] (si no está, K["bfly"])
-ROM_ROWS = ("rotadores variables (3 DSP)", "rotadores generales con mux contra 1 o trivial (3 DSP + mux de coeficiente)")
+ROM_ROWS = ("rotadores variables (3 DSP)",)  # D2.13: los generales con mux (2 coeficientes) siguen con el conteo
 
 
 def totals(c: ub.CdCount, K: dict, ROTDSP: dict, ROTVAR=None) -> dict:
     """Totales calibrados (``utils_09c.calibrated``) más BRAM36 y URAM de las memorias.
 
-    ROTVAR (D2.13): función C -> {"LUT", "FF", "DSP"} con el costo medido de un rotador con ROM de C palabras
-    (incluye sus registros); si se da, reemplaza el conteo de las filas de rotadores con ROM.
+    ROTVAR (D2.13): función C -> {"LUT", "FF", "DSP"} con el costo medido de un rotador variable con ROM de
+    C palabras (incluye sus registros); si se da, reemplaza el conteo de la fila de rotadores variables.
     """
     lut = ff = dsp = 0.0
     for r in c.rows:

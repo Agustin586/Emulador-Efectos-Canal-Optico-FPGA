@@ -1,35 +1,25 @@
 {
   "tarea": "D2.1",
   "notebook": "09_evidencias_cd_isi_72gsps.ipynb",
-  "fecha_utc": "2026-12-05T17:02:23+00:00",
+  "fecha_utc": "2026-12-05T20:31:02+00:00",
   "git": {
-    "commit": "177b1d87b873610b49ebd2a88bf19f1488ef692e",
+    "commit": "ed27e26aac94c0efb334d2c3b1045ee19d8fda1d",
     "branch": "wanda_dev",
     "dirty_files": [
-      "M models/floating_point/emulador-golden/docs/golden_model/resultados/09_evidencias_cd_isi/csv/T-E8_resumen.csv",
+      "M models/floating_point/emulador-golden/docs/golden_model/resultados/09_evidencias_cd_isi/csv/T-E16_recursos_16_carriles.csv",
+      " M models/floating_point/emulador-golden/docs/golden_model/resultados/09_evidencias_cd_isi/csv/T-E16e_isi_ffa.csv",
+      " M models/floating_point/emulador-golden/docs/golden_model/resultados/09_evidencias_cd_isi/csv/T-E17_radix.csv",
+      " M models/floating_point/emulador-golden/docs/golden_model/resultados/09_evidencias_cd_isi/csv/T-E8_resumen.csv",
+      " M models/floating_point/emulador-golden/docs/golden_model/resultados/09_evidencias_cd_isi/csv/T-E9c_calibracion.csv",
+      " M models/floating_point/emulador-golden/docs/golden_model/resultados/09_evidencias_cd_isi/fig/G-E16_fft_16_carriles.png",
+      " M models/floating_point/emulador-golden/docs/golden_model/resultados/09_evidencias_cd_isi/fig/G-E16_fft_16_carriles.svg",
+      " M models/floating_point/emulador-golden/docs/golden_model/resultados/09_evidencias_cd_isi/fig/G-E17_radix_16_64_carriles.png",
+      " M models/floating_point/emulador-golden/docs/golden_model/resultados/09_evidencias_cd_isi/fig/G-E17_radix_16_64_carriles.svg",
       " M models/floating_point/emulador-golden/docs/golden_model/resultados/09_evidencias_cd_isi/meta.json",
       " M models/floating_point/emulador-golden/notebooks/09_evidencias_cd_isi_72gsps.ipynb",
-      "?? models/floating_point/emulador-golden/docs/golden_model/resultados/09_evidencias_cd_isi/csv/T-E16_recursos_16_carriles.csv",
-      "?? models/floating_point/emulador-golden/docs/golden_model/resultados/09_evidencias_cd_isi/csv/T-E16a_tasas_error_latencia.csv",
-      "?? models/floating_point/emulador-golden/docs/golden_model/resultados/09_evidencias_cd_isi/csv/T-E16b_nrmse_metodo.csv",
-      "?? models/floating_point/emulador-golden/docs/golden_model/resultados/09_evidencias_cd_isi/csv/T-E16c_rotadores_por_frontera.csv",
-      "?? models/floating_point/emulador-golden/docs/golden_model/resultados/09_evidencias_cd_isi/csv/T-E16d_rotadores_fifo_por_transformada.csv",
-      "?? models/floating_point/emulador-golden/docs/golden_model/resultados/09_evidencias_cd_isi/csv/T-E16e_isi_ffa.csv",
-      "?? models/floating_point/emulador-golden/docs/golden_model/resultados/09_evidencias_cd_isi/csv/T-E16f_verificacion.csv",
-      "?? models/floating_point/emulador-golden/docs/golden_model/resultados/09_evidencias_cd_isi/csv/T-E16h_desglose.csv",
-      "?? models/floating_point/emulador-golden/docs/golden_model/resultados/09_evidencias_cd_isi/csv/T-E17_radix.csv",
-      "?? models/floating_point/emulador-golden/docs/golden_model/resultados/09_evidencias_cd_isi/csv/T-E17a_verificacion_flotante.csv",
-      "?? models/floating_point/emulador-golden/docs/golden_model/resultados/09_evidencias_cd_isi/csv/T-E18a_invariancia_sps.csv",
-      "?? models/floating_point/emulador-golden/docs/golden_model/resultados/09_evidencias_cd_isi/csv/T-E18b_evm_por_sps.csv",
-      "?? models/floating_point/emulador-golden/docs/golden_model/resultados/09_evidencias_cd_isi/csv/T-E18c_costo_vs_sps.csv",
-      "?? models/floating_point/emulador-golden/docs/golden_model/resultados/09_evidencias_cd_isi/csv/T-E18d_B_mayor_0p6.csv",
-      "?? models/floating_point/emulador-golden/docs/golden_model/resultados/09_evidencias_cd_isi/fig/G-E16_fft_16_carriles.png",
-      "?? models/floating_point/emulador-golden/docs/golden_model/resultados/09_evidencias_cd_isi/fig/G-E16_fft_16_carriles.svg",
-      "?? models/floating_point/emulador-golden/docs/golden_model/resultados/09_evidencias_cd_isi/fig/G-E17_radix_16_64_carriles.png",
-      "?? models/floating_point/emulador-golden/docs/golden_model/resultados/09_evidencias_cd_isi/fig/G-E17_radix_16_64_carriles.svg",
-      "?? models/floating_point/emulador-golden/docs/golden_model/resultados/09_evidencias_cd_isi/fig/G-E18_ojos_constelaciones_sps.png",
-      "?? models/floating_point/emulador-golden/docs/golden_model/resultados/09_evidencias_cd_isi/fig/G-E18_ojos_constelaciones_sps.svg",
-      "?? models/floating_point/emulador-golden/notebooks/utils_09d.py"
+      " M models/floating_point/emulador-golden/notebooks/utils_09d.py",
+      "?? models/floating_point/emulador-golden/docs/golden_model/resultados/09_evidencias_cd_isi/csv/T-E19_efecto_d2_13.csv",
+      "?? models/floating_point/emulador-golden/docs/golden_model/resultados/09_evidencias_cd_isi/csv/T-E19a_piezas_d2_13.csv"
     ]
   },
   "versiones": {
@@ -199,7 +189,8 @@
       "ff": 0.9862637362637363,
       "dsp": 1.0,
       "w8 (18, 16)": 0.5706521739130435,
-      "w8 mux": 0.7108843537414966
+      "w8 mux": 0.7108843537414966,
+      "bfly r4": 0.8445945945945946
     },
     "calibrado_con_sintesis": true,
     "rotador_constante_en_dsp": {
@@ -483,8 +474,8 @@
         "a": {
           "CD (2 pol.)": {
             "DSP": 492.0,
-            "LUT": 29991.15789473684,
-            "FF": 50409.9120879121
+            "LUT": 28251.15789473684,
+            "FF": 50757.9120879121
           },
           "ISI": {
             "DSP": 216.0,
@@ -493,25 +484,25 @@
           },
           "CD + ISI separadas": {
             "DSP": 708.0,
-            "LUT": 48509.82456140351,
-            "FF": 73583.16483516485
+            "LUT": 46769.82456140351,
+            "FF": 73931.16483516485
           },
           "CD + ISI fusionadas": {
             "DSP": 492.0,
-            "LUT": 29991.15789473684,
-            "FF": 50409.9120879121
+            "LUT": 28251.15789473684,
+            "FF": 50757.9120879121
           },
           "CD, una polarización (como CDC)": {
             "DSP": 246.0,
-            "LUT": 15283.57894736842,
-            "FF": 25204.95604395605
+            "LUT": 14413.57894736842,
+            "FF": 25378.95604395605
           }
         },
         "b": {
           "CD (2 pol.)": {
             "DSP": 492.0,
-            "LUT": 29191.15789473684,
-            "FF": 54197.16483516485
+            "LUT": 27451.15789473684,
+            "FF": 54545.16483516485
           },
           "ISI": {
             "DSP": 216.0,
@@ -520,25 +511,25 @@
           },
           "CD + ISI separadas": {
             "DSP": 708.0,
-            "LUT": 33852.93567251462,
-            "FF": 60982.65934065935
+            "LUT": 32112.935672514617,
+            "FF": 61330.65934065935
           },
           "CD + ISI fusionadas": {
             "DSP": 492.0,
-            "LUT": 29191.15789473684,
-            "FF": 54197.16483516485
+            "LUT": 27451.15789473684,
+            "FF": 54545.16483516485
           },
           "CD, una polarización (como CDC)": {
             "DSP": 246.0,
-            "LUT": 14883.57894736842,
-            "FF": 27098.582417582424
+            "LUT": 14013.57894736842,
+            "FF": 27272.582417582424
           }
         },
         "c": {
           "CD (2 pol.)": {
             "DSP": 504.0,
-            "LUT": 36473.89473684211,
-            "FF": 98251.5934065934
+            "LUT": 35273.89473684211,
+            "FF": 98731.5934065934
           },
           "ISI": {
             "DSP": 216.0,
@@ -547,25 +538,25 @@
           },
           "CD + ISI separadas": {
             "DSP": 720.0,
-            "LUT": 41135.67251461989,
-            "FF": 105037.08791208791
+            "LUT": 39935.67251461989,
+            "FF": 105517.08791208791
           },
           "CD + ISI fusionadas": {
             "DSP": 504.0,
-            "LUT": 36473.89473684211,
-            "FF": 98251.5934065934
+            "LUT": 35273.89473684211,
+            "FF": 98731.5934065934
           },
           "CD, una polarización (como CDC)": {
             "DSP": 252.0,
-            "LUT": 18524.947368421053,
-            "FF": 49125.7967032967
+            "LUT": 17924.947368421053,
+            "FF": 49365.7967032967
           }
         },
         "d": {
           "CD (2 pol.)": {
             "DSP": 684.0,
-            "LUT": 60930.61870978386,
-            "FF": 145469.95604395604
+            "LUT": 60030.61870978386,
+            "FF": 146369.95604395604
           },
           "ISI": {
             "DSP": 216.0,
@@ -574,18 +565,18 @@
           },
           "CD + ISI separadas": {
             "DSP": 900.0,
-            "LUT": 65592.39648756164,
-            "FF": 152255.45054945056
+            "LUT": 64692.39648756164,
+            "FF": 153155.45054945056
           },
           "CD + ISI fusionadas": {
             "DSP": 684.0,
-            "LUT": 60930.61870978386,
-            "FF": 145469.95604395604
+            "LUT": 60030.61870978386,
+            "FF": 146369.95604395604
           },
           "CD, una polarización (como CDC)": {
             "DSP": 342.0,
-            "LUT": 30797.30935489193,
-            "FF": 72734.97802197802
+            "LUT": 30347.30935489193,
+            "FF": 73184.97802197802
           }
         },
         "ref.": {
@@ -653,32 +644,51 @@
       "receptor": "rx.recover, span 64; también a 12 sps con interpolación ideal"
     }
   },
+  "d2_13": {
+    "piezas": "rotvar_rom8_W17_12, rotvar_rom24_W17_12, bfly_r4_W17, bfly_r4reg_W17 en caracterizacion_lut",
+    "K_bfly_r4": 0.8445945945945946,
+    "rotador_variable_rom": {
+      "8": {
+        "LUT": 9,
+        "FF": 3,
+        "DSP": 3
+      },
+      "24": {
+        "LUT": 19,
+        "FF": 5,
+        "DSP": 3
+      }
+    },
+    "aplicado_a": "E16 y E17 (rotadores variables con ROM y mariposas de r entradas); E9 a E15 con el conteo anterior",
+    "propuesta": "radix-4 4·4·4·2 en lugar de radix-2² (sin cambiar la decisión 36)"
+  },
   "tiempos_s": {
     "E1_s": 0.2,
-    "E2_s": 2.7,
-    "E3_calculo_s": 7.0,
-    "E3_s": 9.3,
+    "E2_s": 9.1,
+    "E3_calculo_s": 23.1,
+    "E3_s": 25.5,
     "E4_s": 0.6,
-    "E5_corridas_s": 7.0,
+    "E5_corridas_s": 7.6,
     "E5_larga_s": 4.4,
-    "E5_s": 12.0,
-    "E6_calculo_s": 11.7,
-    "E6_s": 18.1,
-    "E7_s": 0.6,
-    "E9_sqnr_s": 9.7,
-    "E9_s": 15.3,
-    "E10_s": 1.3,
-    "E11_s": 1.1,
-    "E12_s": 2.5,
-    "E13_s": 2.4,
-    "E14_s": 3.1,
+    "E5_s": 12.6,
+    "E6_calculo_s": 16.8,
+    "E6_s": 24.3,
+    "E7_s": 0.7,
+    "E9_sqnr_s": 10.5,
+    "E9_s": 16.5,
+    "E10_s": 1.4,
+    "E11_s": 1.2,
+    "E12_s": 2.8,
+    "E13_s": 2.5,
+    "E14_s": 3.2,
     "D2.10_s": 0.1,
-    "E16_error_s": 1.6,
-    "E16_verif_s": 2.7,
-    "E16_s": 5.8,
-    "E17_s": 6.2,
-    "E18_tablas_s": 4.8,
-    "E18_s": 14.7,
-    "total": 96.6
+    "E16_error_s": 1.7,
+    "E16_verif_s": 2.9,
+    "E16_s": 6.2,
+    "E17_s": 6.4,
+    "D2.13_s": 0.1,
+    "E18_tablas_s": 5.5,
+    "E18_s": 15.8,
+    "total": 130.1
   }
 }

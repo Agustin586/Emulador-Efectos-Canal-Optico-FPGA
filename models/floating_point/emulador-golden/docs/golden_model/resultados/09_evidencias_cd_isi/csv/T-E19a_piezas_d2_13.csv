@@ -1,0 +1,7 @@
+pieza,parámetros,LUT síntesis,LUT conteo,síntesis / conteo LUT,FF síntesis,FF conteo,DSP síntesis,DSP conteo,CARRY8,WNS ns,cierra 375 MHz
+bfly_W18,W 18,72,76,0.947368,148,148,0,0,12,1.765,True
+rotdsp_m432_W17_12,WD 17 WC 12 C 1615 S -1260,0,0,,0,0,3,3,0,1.196,True
+rotvar_rom8_W17_12,WD 17 WC 12,9,24,0.375,3,0,3,3,0,1.119,True
+rotvar_rom24_W17_12,WD 17 WC 12,19,24,0.791667,5,0,3,3,0,1.119,True
+bfly_r4_W17,W 17 REG 0,250,296,0.844595,288,288,0,0,36,0.265,True
+bfly_r4reg_W17,W 17 REG 1,280,296,0.945946,432,432,0,0,48,1.687,True
