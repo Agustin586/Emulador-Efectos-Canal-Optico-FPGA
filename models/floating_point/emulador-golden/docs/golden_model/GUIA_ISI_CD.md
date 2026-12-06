@@ -1025,7 +1025,7 @@ jupyter nbconvert --to notebook --execute --inplace notebooks/02_isi_generica.ip
   - Radix: idénticos en flotante (1,7e-15 del RMS). En fijo, 67,2 / 66,8 / 67,2 dB con RMS 0,20.
 - **Equivalencia (decisión 43):** todas las (L, V) menos (64, 16), que falla en EVM (+0,35 puntos). Con los criterios originales de D3.2b eran solo (256, 128) y (384, 192).
 - **Sin decisión nueva sobre la arquitectura:** el estudio no cambia la decisión 38.
-- **Salidas:** `studies/isi_cd/resultados/10_configuracion_decidida/` (T-E20a a T-E20g, G-E20a a G-E20e, `informe.html`). Tests: `studies/isi_cd/tests/test_e20_utils10.py`.
+- **Salidas:** `studies/isi_cd/resultados/10_configuracion_decidida/` (T-E20a a T-E20g, G-E20a a G-E20e, `informe.html`; desde D3.2g también T-E20c2 y G-E20c2, ancho de cada (L, V) contra el ideal). Tests: `studies/isi_cd/tests/test_e20_utils10.py`.
 - **Listo cuando:** el notebook 10 corre, las tablas de conclusión y de límites están, y el pytest completo pasa.
 
 **D3.2c · E21: desglose de recursos de la configuración decidida** (notebook 10, `utils_10.py`; sin Vivado: usa las síntesis de D2.2, D2.3, D2.10 y D2.13)
