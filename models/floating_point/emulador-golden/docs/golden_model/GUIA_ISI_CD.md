@@ -61,6 +61,7 @@ Esta tabla es el **único registro de decisiones**:
 | 40 | Estructura del repositorio (ISI y CD) | Cuatro lugares, con dependencias en un solo sentido (flotante ← punto fijo ← estudios): (1) **golden en flotante** `models/floating_point/emulador-golden/` (núcleo, sus tests y los notebooks 00 a 04); (2) **modelo bit a bit** `models/fixed_point/emulador-real/emulador-fixed/` (decisión 14); (3) **estudios de arquitectura** `studies/isi_cd/` (notebooks 08 y 09 con sus utilidades, resultados, caracterización en Vivado y los tests que cruzan el núcleo con los notebooks); (4) **decisiones anteriores** `archive/isi_cd/`, con `INDICE.md` (qué decisión superó cada elemento, fecha y commit donde funciona). Cada carpeta tiene un `README.md`. Detalle en §2.4 | **decidida por Wanda (2026-12-06), aplicada en D3.2a**; las carpetas nuevas de la raíz (`studies/`, `archive/`) hay que comunicarlas al equipo (README de la raíz, compartido) |
 | 41 | Entorno reproducible de los notebooks (D3.2e) | **Versiones exactas con pip y un script por máquina**, sin herramientas nuevas: `env/requirements-lock.txt` (todas las versiones, Python 3.12), `env/setup_env.sh` (crea o repara `.venv`, instala el lock, `emulador-golden` y `emulador-fixed` editables, registra el kernel de Jupyter **`emulador-golden`** y activa nbstripout) y `env/check_env.py` (verifica). Todos los notebooks vigentes piden el kernel `emulador-golden` (antes `python3`, que fuera del `.venv` es el Python del sistema, donde Ubuntu 24.04 no deja instalar con pip). Cambiar una versión = actualizar el lock, commit, y `setup_env.sh` en la otra máquina. Docker sigue para más adelante (decisión 12) | **decidida por Wanda (2026-12-06), aplicada en D3.2e** |
 | 42 | Nivel RMS común de la señal entre bloques (D3.3) | **RMS 0,20 por canal real (I y Q de cada polarización) en Q1.15 = `ac_fixed<16, 1>`, en lugar del 0,25 del documento común de punto fijo (21/11/2026)**, para la ISI y la CD. **Motivo:** con 0,25 la CD satura dentro del rango decidido: con la señal común a 200 ps/nm y (128, 32), (17, 12), hay 2 saturaciones en el DAC y la SQNR baja a 60,7 dB, apenas por encima de los 60 dB de la decisión 27 (E20.6 y E20.7, notebook 10). Con 0,20: 0 saturaciones y 67,2 dB (E16 y E20.7). **Medido con la señal común** (DP-16QAM, 4 PRBS15, RRC 0,1, 60 GBd, 1,2 sps; X e Y, 98 304 muestras por canal; notebook 10 y D3.3):<br>· **RMS 0,20:** pico por componente a la entrada 0,558 (cresta 2,78 a 2,79); a la salida de la CD a 200 ps/nm (bloque del golden), pico 0,856 (cresta 4,28), sin saturación.<br>· **Pico 0,95 a la entrada (decisión 34):** RMS por componente 0,340 (> 0,20); a la salida de la CD a 200 ps/nm, pico 1,457: la réplica bit a bit (17, 12) satura **691 muestras en el DAC** y la SQNR cae a 38,2 / 38,7 dB (X / Y).<br>**Relación con la decisión 34:** no son compatibles con esta señal. Coincidirían solo con cresta 4,75 a la entrada; la señal común tiene 2,79, y la CD la sube hasta 4,28 a 200 ps/nm. En el emulador real el nivel a la entrada de cada bloque no se renormaliza por bloque: lo fija la interfaz común entre bloques (Q1.15, documento común), así que manda el RMS común de esta decisión. La 34 se usa hoy solo en los tests bit a bit de `emulador-fixed` (ruido sintético con pico 0,95), que no miden el nivel de la interfaz. **La decisión 34 no se cambió** (indicación de Wanda): queda en conflicto con esta y hay que resolverla. **Código:** `studies/isi_cd/notebooks/utils_08.py`, `RMS_TARGET = 0.20`. El golden y `emulador-fixed` no tienen un RMS por defecto; los archivos compartidos (`common.py`, `test_contract.py`, README, `pyproject.toml`) no mencionan 0,25 | **adoptada por Wanda (2026-12-06), aplicada en D3.3**; falta comunicarla al equipo (reemplaza el 0,25 del documento común) |
+| 43 | Criterios de CD equivalente (E20, D3.2g) | Una (L, V) produce un efecto equivalente a la CD ideal si: (1) **NRMSE ≤ 1e-2** (decisión 27, Jiang); (2) **pendiente de τ(f) igual a la teórica** (−D·z·λ²/c), informando el error en %; (3) **ensanchamiento RMS promedio** de un pulso aislado sobre las L − V posiciones de la trama, informando el error en %; (4) **EVM tras compensar con la CD inversa ideal igual a back-to-back ±0,1 puntos**. Los criterios 2 y 3 no tienen umbral. **Se eliminan como criterio** el error de τ(f) en toda la banda (±1 %) y el ensanchamiento en la peor posición (±1 %), porque esos ±1 % no tienen justificación externa. La peor posición queda como observación: el overlap-save es periódicamente variante (período L − V), y en (128, 32) a 200 ps/nm un pulso aislado en la peor posición se ensancha +5,63 % de más, mientras que en una señal continua se promedia a +0,34 %. **Resultado:** (128, 32) es equivalente (NRMSE 2,49e-3; EVM +0,023 puntos; pendiente −0,031 %; ancho medio +0,34 %); solo (64, 16) no lo es (EVM +0,35 puntos) | **decidida por Wanda (2026-12-06), aplicada en D3.2g** |
 
 ---
 
@@ -1014,22 +1015,16 @@ jupyter nbconvert --to notebook --execute --inplace notebooks/02_isi_generica.ip
   - Radix-2², radix-2 y radix-4 4·4·4·2 para L = 128.
   - CD de 0 a 200 ps/nm más las 6 esquinas de 10 km de E12; para los límites, hasta 800 ps/nm.
   - Referencia: la CD ideal con la FFT de toda la señal.
-- **Criterios, fijados antes de medir y sin ajustar:**
-  - NRMSE ≤ 1e-2;
-  - τ(f) dentro de ±1 % de max|τ_th| en toda la banda (|f| ≤ 33 GHz, CD ≥ 25 ps/nm);
-  - ensanchamiento RMS de un pulso aislado dentro de ±1 % en la peor de las L − V posiciones de la trama;
-  - EVM compensada con la CD inversa ideal igual a back-to-back, ±0,1 puntos.
+- **Criterios:** desde D3.2g, los de la decisión 43: NRMSE ≤ 1e-2, pendiente de τ(f) (error en %), ensanchamiento promedio (error en %) y EVM compensada igual a back-to-back ±0,1 puntos. Los criterios originales de D3.2b (τ(f) ±1 % en toda la banda y ancho ±1 % en la peor posición) quedaron superados.
 - **Resultados de (128, 32):**
   - NRMSE 2,49e-3 a 200 ps/nm. En punto fijo (17, 12): 2,53e-3 con RMS 0,20 y 2,79e-3 con RMS 0,25.
-  - Pendiente de τ: error de 0,03 % (−1,603 ps/GHz a 200 ps/nm).
+  - Pendiente de τ: error de 0,03 % como máximo (−1,603 ps/GHz a 200 ps/nm).
+  - Ensanchamiento promedio +0,34 % a 200 ps/nm; en la peor posición, +5,63 % (observación).
   - EVM compensada a +0,023 puntos de back-to-back.
   - Límites: R ≤ V hasta 770 ps/nm, pero el NRMSE pasa 1e-2 a 575 ps/nm.
   - Radix: idénticos en flotante (1,7e-15 del RMS). En fijo, 67,2 / 66,8 / 67,2 dB con RMS 0,20.
-- **Criterios que fallan (se muestran, no se ajustan):**
-  - en (128, 32), τ 3,59 %, en el roll-off de 30 a 33 GHz (0,67 % con |f| ≤ 30 GHz);
-  - en (128, 32), ensanchamiento +5,63 % en la peor posición (+0,34 % en promedio).
-- **Equivalencia con los cuatro criterios:** solo (256, 128) y (384, 192). (64, 16) además falla en EVM (+0,35 puntos).
-- **Sin decisión nueva:** el estudio no cambia la decisión 38. Si el equipo quiere cumplir también τ en el roll-off y el ancho en la peor posición, la menor configuración que lo logra es (256, 128).
+- **Equivalencia (decisión 43):** todas las (L, V) menos (64, 16), que falla en EVM (+0,35 puntos). Con los criterios originales de D3.2b eran solo (256, 128) y (384, 192).
+- **Sin decisión nueva sobre la arquitectura:** el estudio no cambia la decisión 38.
 - **Salidas:** `studies/isi_cd/resultados/10_configuracion_decidida/` (T-E20a a T-E20g, G-E20a a G-E20e, `informe.html`). Tests: `studies/isi_cd/tests/test_e20_utils10.py`.
 - **Listo cuando:** el notebook 10 corre, las tablas de conclusión y de límites están, y el pytest completo pasa.
 
@@ -1060,6 +1055,21 @@ jupyter nbconvert --to notebook --execute --inplace notebooks/02_isi_generica.ip
   - Con la señal común (X e Y) a 200 ps/nm, RMS 0,25 da 2 saturaciones en el DAC y 60,7 dB; RMS 0,20 da 0 saturaciones y 67,2 dB. Es la evidencia de la decisión del RMS 0,20.
 - **Corrección:** las réplicas bit a bit alineadas (`fixed_out`, `golden_fixed`) agregan V/2 ceros a la entrada, como `ChromaticDispersion.process`. Sin eso, con un número entero de tramas faltaban las últimas V/2 muestras. T-E20a cambia solo en la cola.
 - **Salidas:** T-E20h y G-E20f. Tests en `studies/isi_cd/tests/test_e20_utils10.py`.
+
+**D3.2g · E20: criterios de CD equivalente** (decisión 43; notebook 10, `utils_10.py`; sin mediciones nuevas)
+- **Criterios (decisión 43):**
+  - con umbral: NRMSE ≤ 1e-2 y EVM compensada igual a back-to-back ±0,1 puntos;
+  - informados en %, sin umbral: error de la pendiente de τ(f) y error del ensanchamiento promedio.
+  - Se quitan el error de τ(f) en toda la banda (±1 %) y el ancho en la peor posición (±1 %).
+- **Notebook 10:**
+  - introducción de E20 con los criterios nuevos;
+  - E20.2 sin el panel del error τ_eff − τ_th (G-E20b queda con τ(f) contra la teórica);
+  - E20.3 con el promedio como criterio y la peor posición como observación (G-E20c sin la banda ±1 %);
+  - conclusión (T-E20g) y sección "Para el equipo" rehechas.
+  - G-E20a sin las líneas de punto fijo (128, 32), que siguen en la tabla de E20.1 (pedido de Wanda).
+- **Resultado:** (128, 32) es equivalente. Equivalentes: todas menos (64, 16) (EVM).
+- **Tests:** ningún test verificaba los criterios viejos. `utils_10` pierde `CRIT_TAU_PCT` y `CRIT_WIDTH_PCT`; test nuevo `test_d32g_criteria_128_32_at_200`.
+- **Listo cuando:** el notebook 10 corre, `informe.html` está regenerado y el pytest completo pasa.
 
 **D3.3 · Nivel RMS común 0,20** (decisión 42; sin archivos compartidos)
 - **Medición previa** (relación con la decisión 34, con la señal común):
@@ -1172,10 +1182,11 @@ Cada casilla es una tarea atómica: un commit y un push (ver §3.0). Se marca en
 - [x] D3.0c · ISI: modo hardware a 1,2 sps (perfiles diseñados desde B; bloque por defecto a 60 GBd y 1,2 sps) y peso fuera de banda opcional en exploración
 - [x] D3.1x · Desempate determinista del criterio (e): en un empate (gaussiano con K par) gana la primera posición; mismos taps en las dos máquinas
 - [x] D3.2a · Orden del repositorio: golden en flotante, modelo bit a bit (`emulador-fixed`), estudios (`studies/isi_cd/`) y decisiones anteriores (`archive/isi_cd/`, con `INDICE.md`); notebooks 00, 02, 03 y 04 actualizados; guía de lectura en el 09; decisiones 14 (confirmada), 39 y 40
-- [x] D3.2b · E20: ¿la CD emulada es la misma al cambiar (L, V) y el radix? (notebook 10; criterios estrictos: equivalentes solo (256, 128) y (384, 192); (128, 32) falla τ en el roll-off y ancho en la peor posición)
+- [x] D3.2b · E20: ¿la CD emulada es la misma al cambiar (L, V) y el radix? (notebook 10; criterios originales superados por D3.2g)
 - [x] D3.2c · E21: desglose de recursos de la configuración decidida (notebook 10; suma 492 DSP / 28 251 LUT / 50 758 FF en la CD y 216 DSP en la ISI)
 - [ ] D3.2d · Especificación de la arquitectura vigente (reemplaza la archivada)
 - [x] D3.3 · Nivel RMS común 0,20 (decisión 42; la 34 queda en conflicto, sin cambiar)
+- [x] D3.2g · E20: criterios de CD equivalente (decisión 43): NRMSE, pendiente de τ, ensanchamiento promedio y EVM; (128, 32) es equivalente
 - [x] D3.2f · E20.7: constelación a la salida de `ChromaticDispersion` (128, 32) y de su réplica bit a bit (17, 12) contra la CD ideal
 - [x] D3.2e · Entorno reproducible para los notebooks: versiones exactas (`env/requirements-lock.txt`), `env/setup_env.sh`, `env/check_env.py` y kernel `emulador-golden` en los notebooks (falta correr `setup_env.sh` en la asus)
 

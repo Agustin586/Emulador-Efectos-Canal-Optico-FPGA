@@ -53,10 +53,10 @@ RMS_FIXED = (0.20, 0.25)
 W_D_DEF, W_C_DEF = 17, 12  # decisión 36
 EDGE = 256  # muestras que se descartan por borde (como E3)
 
-# criterios de la conclusión (explícitos, no se ajustan)
+# criterios de CD equivalente (decisión 43, D3.2g). Con umbral: NRMSE (decisión 27) y EVM
+# compensada contra back-to-back. Sin umbral, se informan en %: error de la pendiente de τ(f)
+# y error del ensanchamiento promedio sobre las posiciones del pulso.
 CRIT_NRMSE = 1e-2
-CRIT_TAU_PCT = 1.0
-CRIT_WIDTH_PCT = 1.0
 CRIT_EVM_PTS = 0.1
 
 

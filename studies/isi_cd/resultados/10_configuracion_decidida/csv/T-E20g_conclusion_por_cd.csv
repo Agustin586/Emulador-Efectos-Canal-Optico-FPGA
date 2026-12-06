@@ -1,8 +1,8 @@
 "(L, V)",0 ps/nm,25 ps/nm,50 ps/nm,100 ps/nm,150 ps/nm,200 ps/nm,esquinas 10 km
-"(64, 16)",sí,no: τ 10.0 %,"no: τ 9.8 %, ancho +2.9 %","no: τ 8.9 %, ancho +7.4 %, EVM +0.11","no: τ 7.5 %, ancho +11.0 %, EVM +0.21","no: τ 5.8 %, ancho +14.7 %, EVM +0.35","no en 4/6: EVM, ancho, τ"
-"(128, 32) decidida",sí,no: τ 3.5 %,"no: τ 3.4 %, ancho +1.4 %","no: τ 3.0 %, ancho +3.5 %","no: τ 2.4 %, ancho +4.8 %","no: τ 1.6 %, ancho +5.6 %","no en 4/6: ancho, τ"
-"(128, 64)",sí,no: τ 1.3 %,no: τ 1.3 %,no: τ 1.1 %,no: ancho +1.2 %,no: ancho +1.4 %,"no en 4/6: ancho, τ"
-"(256, 64)",sí,no: τ 1.1 %,no: τ 1.1 %,no: ancho +1.6 %,no: ancho +2.2 %,no: ancho +2.6 %,"no en 4/6: ancho, τ"
-"(256, 128)",sí,sí,sí,sí,sí,sí,sí (6/6)
-"(384, 192)",sí,sí,sí,sí,sí,sí,sí (6/6)
-"(512, 128)",sí,sí,sí,sí,no: ancho +1.1 %,no: ancho +1.2 %,no en 3/6: ancho
+"(64, 16)",sí (pend. —; ancho medio -0.00 %),sí (pend. +0.270 %; ancho medio +0.09 %),sí (pend. +0.265 %; ancho medio +0.32 %),no: EVM +0.11 (pend. +0.248 %; ancho medio +0.81 %),no: EVM +0.21 (pend. +0.218 %; ancho medio +1.20 %),no: EVM +0.35 (pend. +0.175 %; ancho medio +1.57 %),no en 3/6: EVM
+"(128, 32) decidida",sí (pend. —; ancho medio -0.00 %),sí (pend. -0.031 %; ancho medio +0.03 %),sí (pend. -0.030 %; ancho medio +0.09 %),sí (pend. -0.028 %; ancho medio +0.21 %),sí (pend. -0.023 %; ancho medio +0.29 %),sí (pend. -0.017 %; ancho medio +0.34 %),sí (6/6)
+"(128, 64)",sí (pend. —; ancho medio -0.00 %),sí (pend. -0.020 %; ancho medio +0.01 %),sí (pend. -0.020 %; ancho medio +0.02 %),sí (pend. -0.018 %; ancho medio +0.05 %),sí (pend. -0.015 %; ancho medio +0.07 %),sí (pend. -0.010 %; ancho medio +0.08 %),sí (6/6)
+"(256, 64)",sí (pend. —; ancho medio +0.00 %),sí (pend. +0.003 %; ancho medio +0.01 %),sí (pend. +0.003 %; ancho medio +0.02 %),sí (pend. +0.002 %; ancho medio +0.05 %),sí (pend. +0.002 %; ancho medio +0.07 %),sí (pend. +0.001 %; ancho medio +0.08 %),sí (6/6)
+"(256, 128)",sí (pend. —; ancho medio +0.00 %),sí (pend. -0.004 %; ancho medio +0.00 %),sí (pend. -0.004 %; ancho medio +0.01 %),sí (pend. -0.004 %; ancho medio +0.01 %),sí (pend. -0.003 %; ancho medio +0.02 %),sí (pend. -0.002 %; ancho medio +0.02 %),sí (6/6)
+"(384, 192)",sí (pend. —; ancho medio -0.00 %),sí (pend. -0.000 %; ancho medio +0.00 %),sí (pend. -0.000 %; ancho medio +0.00 %),sí (pend. -0.000 %; ancho medio +0.01 %),sí (pend. -0.000 %; ancho medio +0.01 %),sí (pend. -0.000 %; ancho medio +0.01 %),sí (6/6)
+"(512, 128)",sí (pend. —; ancho medio +0.00 %),sí (pend. +0.000 %; ancho medio +0.00 %),sí (pend. +0.000 %; ancho medio +0.01 %),sí (pend. +0.000 %; ancho medio +0.01 %),sí (pend. +0.000 %; ancho medio +0.02 %),sí (pend. +0.000 %; ancho medio +0.02 %),sí (6/6)
