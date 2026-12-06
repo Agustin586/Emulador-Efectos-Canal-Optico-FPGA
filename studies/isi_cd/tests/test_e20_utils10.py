@@ -93,3 +93,32 @@ def test_pulse_width_cd_zero_and_ideal_broadening():
     assert abs(m["err_pct"]) < 1e-9 and m["ensanch_ref"] == pytest.approx(1.0, abs=1e-6)
     m200 = u.pulse_widths(128, 32, u.cd_nominal(200))
     assert m200["ensanch_ref"] == pytest.approx(2.338, abs=1e-3)
+
+
+# --------------------------------------------------------------------------
+# E20.7 (D3.2f): bloque del golden y réplica bit a bit
+# --------------------------------------------------------------------------
+@pytest.mark.parametrize("cd", [u.cd_nominal(0), u.cd_nominal(200), u.corners_e12()[0]])
+def test_golden_block_is_os_out(cd):
+    rng = np.random.default_rng(4)
+    x = rng.standard_normal(3000) + 1j * rng.standard_normal(3000)
+    blk = u.golden_block(cd)
+    assert (blk.L, blk.V) == (128, 32)
+    assert np.max(np.abs(blk.process(x) - u.os_out(x, 128, 32, cd))) < 1e-12
+
+
+def test_golden_fixed_aligned_full_length_and_no_saturation_at_rms020():
+    """Señal común (X), 200 ps/nm, RMS 0,20: largo completo (también con un número entero de tramas),
+    mismos enteros que ``fixed_out`` y sin saturaciones; SQNR ≥ 60 dB contra el bloque en flotante."""
+    from emulador.quantization import quantize
+
+    cd = u.cd_nominal(200)
+    blk = u.golden_block(cd)
+    x = u.pols()[0]
+    assert x.size % (blk.L - blk.V) == 0  # caso borde: sin la cola de V/2 ceros faltarían las últimas muestras
+    xq = quantize(u.scaled(x, 0.20), 16, 1)
+    y, sat = u.golden_fixed(xq, blk)
+    y2, ns2 = u.fixed_out(xq, cd)
+    assert y.size == x.size and np.array_equal(y, y2)
+    assert sum(sat.values()) == 0 and ns2 == 0
+    assert u.ub.sqnr_db(y, blk.process(xq)) >= 60

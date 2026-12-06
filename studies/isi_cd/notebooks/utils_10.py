@@ -50,6 +50,7 @@ CD_SCAN_STEP = 10
 TOL = 1e-2  # decisión 27
 RADIX = ("radix-2² (vigente)", "radix-2", "radix-4 (4·4·4·2)")
 RMS_FIXED = (0.20, 0.25)
+W_D_DEF, W_C_DEF = 17, 12  # decisión 36
 EDGE = 256  # muestras que se descartan por borde (como E3)
 
 # criterios de la conclusión (explícitos, no se ajustan)
@@ -299,8 +300,9 @@ def fixed_out(xq: np.ndarray, cd: Cd, L: int = 128, V: int = 32, W_d: int = 17, 
     """CD bit a bit del núcleo (``emulador_fixed``), alineada; devuelve (y, saturaciones)."""
     from emulador_fixed import cd_overlap_save_fixed
 
-    res = cd_overlap_save_fixed(xq, hbar(L, V, cd), ub.cfg_for(W_d, W_c), V=V)
     n = xq.shape[-1]
+    xp = np.concatenate([xq, np.zeros(V // 2, complex)])  # V/2 ceros: salen las últimas muestras
+    res = cd_overlap_save_fixed(xp, hbar(L, V, cd), ub.cfg_for(W_d, W_c), V=V)
     y = np.asarray(res.y)[V // 2 : V // 2 + n]
     return y, int(sum(res.saturations.values()) - res.saturations.get("in", 0))
 
@@ -374,6 +376,37 @@ def save_meta(meta: dict) -> None:
 
 
 md_table = u8.md_table
+
+
+# --------------------------------------------------------------------------
+# E20.7 · El bloque del golden (ChromaticDispersion) y su réplica bit a bit
+# --------------------------------------------------------------------------
+def golden_block(cd: Cd):
+    """``ChromaticDispersion`` del golden con los parámetros físicos de ``cd`` y (L, V) por defecto (128, 32)."""
+    from emulador.blocks import ChromaticDispersion
+
+    return ChromaticDispersion(fs=FS, D_ps_nm_km=cd.D_ps, wavelength_nm=cd.lam * 1e9, length_km=cd.z / 1e3,
+                               S_ps_nm2_km=cd.S_ps)
+
+
+def to_rms(x: np.ndarray, rms: float) -> np.ndarray:
+    """Escala x para que cada canal real (I y Q) tenga RMS ``rms`` (la convención de la señal común)."""
+    return x * rms / np.sqrt(np.mean(x.real**2 + x.imag**2) / 2)
+
+
+def golden_fixed(xq: np.ndarray, blk, W_d: int = W_D_DEF, W_c: int = W_C_DEF) -> tuple[np.ndarray, dict]:
+    """Réplica bit a bit del bloque (``emulador_fixed.cd_overlap_save_fixed``) con el H̄ del bloque, alineada (sin V/2).
+
+    Entrada y salida Q1.15 (``utils_09b.cfg_for``). Devuelve (y, saturaciones por punto).
+    """
+    from emulador_fixed import cd_overlap_save_fixed
+
+    n, h = xq.shape[-1], blk.delay_samples
+    xp = np.concatenate([xq, np.zeros(h, complex)])  # como ``process``: V/2 ceros para que salgan las últimas muestras
+    res = cd_overlap_save_fixed(xp, blk.Hbar, ub.cfg_for(W_d, W_c), V=blk.V)
+    y = np.asarray(res.y)[h : h + n]
+    assert y.size == n
+    return y, dict(res.saturations)
 
 
 # ==========================================================================

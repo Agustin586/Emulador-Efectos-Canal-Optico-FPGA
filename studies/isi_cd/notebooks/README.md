@@ -10,6 +10,6 @@
 | `utils_09b.py` | E9 y E10: overlap-save bit a bit con L y V cualesquiera (`os_fixed`), rotadores por carril, modelo de recursos (conteo + calibración con `../caracterizacion_lut/resultados.csv`) y rango de parámetros de la CD |
 | `utils_09c.py` | E13 y E14: descomposiciones radix-2<sup>k</sup> de la FFT de 128, P = 96 y fusión CD + ISI |
 | `utils_09d.py` | E16, E17 y E18: FFT de 16 carriles, radix mixto (con etapa radix-3) y mariposas de r entradas, tablas de ROM por carril, sobremuestreo |
-| `utils_10.py` | E20: CD con D, S, λ y z cualesquiera, overlap-save alineado, respuesta en frecuencia efectiva exacta (`h_eff`), retardo de grupo, ensanchamiento de un pulso, EVM compensada, límites y radix. E21: factores de calibración desde `caracterizacion_lut/resultados.csv` (`calibration`) y desglose pieza por pieza de la CD y la ISI (`breakdown_cd`, `breakdown_isi`) |
+| `utils_10.py` | E20: CD con D, S, λ y z cualesquiera, overlap-save alineado, respuesta en frecuencia efectiva exacta (`h_eff`), retardo de grupo, ensanchamiento de un pulso, EVM compensada, límites y radix; E20.7: bloque del golden (`golden_block`) y su réplica bit a bit alineada (`golden_fixed`). E21: factores de calibración desde `caracterizacion_lut/resultados.csv` (`calibration`) y desglose pieza por pieza de la CD y la ISI (`breakdown_cd`, `breakdown_isi`) |
 
 Las utilidades no son un paquete: los notebooks las importan desde esta carpeta, y los tests de `../tests/` agregan esta carpeta a `sys.path`. Las salidas van a `../resultados/`.

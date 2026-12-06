@@ -1048,6 +1048,18 @@ jupyter nbconvert --to notebook --execute --inplace notebooks/02_isi_generica.ip
 - **Salidas:** T-E21a a T-E21d y G-E21a en `studies/isi_cd/resultados/10_configuracion_decidida/`. Tests: `studies/isi_cd/tests/test_e21_utils10.py`.
 - **Listo cuando:** el desglose suma los totales de E16 y el pytest completo pasa.
 
+**D3.2f · E20.7: constelación a la salida del bloque del golden (`ChromaticDispersion`) y de su réplica bit a bit** (notebook 10; sin cambios en el núcleo)
+- **Qué:** la CD (128, 32) del golden en flotante y `emulador_fixed.cd_overlap_save_fixed` (17, 12), con entrada y salida Q1.15, contra la CD ideal.
+  - Las mismas dos señales DP-16QAM de E20.4; CD de 0 a 200 ps/nm y esquinas de 10 km.
+  - En punto fijo, RMS 0,20 por canal real, con 0,25 como caso explícito.
+- **Resultados:**
+  - El bloque da la misma salida que el overlap-save de E20 (NRMSE 0).
+  - A 200 ps/nm, EVM sin compensar 85,37 % en las tres salidas; compensada, +0,023 puntos (flotante) y +0,029 (fijo) contra back-to-back.
+  - SQNR del fijo con RMS 0,20: 67,2 a 67,9 dB, sin saturaciones.
+  - Con la señal común (X e Y) a 200 ps/nm, RMS 0,25 da 2 saturaciones en el DAC y 60,7 dB; RMS 0,20 da 0 saturaciones y 67,2 dB. Es la evidencia de la decisión del RMS 0,20.
+- **Corrección:** las réplicas bit a bit alineadas (`fixed_out`, `golden_fixed`) agregan V/2 ceros a la entrada, como `ChromaticDispersion.process`. Sin eso, con un número entero de tramas faltaban las últimas V/2 muestras. T-E20a cambia solo en la cola.
+- **Salidas:** T-E20h y G-E20f. Tests en `studies/isi_cd/tests/test_e20_utils10.py`.
+
 **D3.2e · Entorno reproducible para los notebooks en las dos máquinas** (decisión 41; `env/` del golden; kernel de los notebooks; sin archivos compartidos)
 - **Causa de los errores al cambiar de máquina:** los notebooks pedían el kernel `python3`. Fuera del `.venv` (VS Code, un Jupyter del sistema) eso es el Python del sistema, sin numpy ni `emulador`, y en Ubuntu 24.04 `pip install` ahí está bloqueado ("externally-managed-environment"): las librerías "no se instalan".
 - **Cambio:** `env/requirements-lock.txt` (107 paquetes con versión exacta, de `pip freeze --exclude-editable` en la lenovo; mismas versiones que la asus según CLAUDE.md), `env/setup_env.sh` (idempotente: `.venv`, lock, paquetes propios editables, kernel `emulador-golden`, nbstripout, verificación), `env/check_env.py` y `env/README.md`. Kernel `emulador-golden` en los notebooks 00 a 04, 08 y 09 (nbstripout conserva el `kernelspec`).
@@ -1138,6 +1150,7 @@ Cada casilla es una tarea atómica: un commit y un push (ver §3.0). Se marca en
 - [x] D3.2b · E20: ¿la CD emulada es la misma al cambiar (L, V) y el radix? (notebook 10; criterios estrictos: equivalentes solo (256, 128) y (384, 192); (128, 32) falla τ en el roll-off y ancho en la peor posición)
 - [x] D3.2c · E21: desglose de recursos de la configuración decidida (notebook 10; suma 492 DSP / 28 251 LUT / 50 758 FF en la CD y 216 DSP en la ISI)
 - [ ] D3.2d · Especificación de la arquitectura vigente (reemplaza la archivada)
+- [x] D3.2f · E20.7: constelación a la salida de `ChromaticDispersion` (128, 32) y de su réplica bit a bit (17, 12) contra la CD ideal
 - [x] D3.2e · Entorno reproducible para los notebooks: versiones exactas (`env/requirements-lock.txt`), `env/setup_env.sh`, `env/check_env.py` y kernel `emulador-golden` en los notebooks (falta correr `setup_env.sh` en la asus)
 
 **Por hacer** (P decidido en la 38; RMS común y carga de parámetros siguen pendientes del equipo)
