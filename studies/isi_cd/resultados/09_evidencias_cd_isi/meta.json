@@ -1,0 +1,871 @@
+{
+  "tarea": "D2.1",
+  "notebook": "09_evidencias_cd_isi_72gsps.ipynb",
+  "fecha_utc": "2026-12-06T16:36:15+00:00",
+  "git": {
+    "commit": "ba6a692aa37d2bdd23128c021148cd9ea1b60144",
+    "branch": "wanda_dev",
+    "dirty_files": [
+      "AM studies/isi_cd/caracterizacion_lut/gen_rot_var_rom.py",
+      "A  studies/isi_cd/caracterizacion_lut/reportes/add_W14.timing.rpt",
+      "A  studies/isi_cd/caracterizacion_lut/reportes/add_W14.util.rpt",
+      "A  studies/isi_cd/caracterizacion_lut/reportes/add_W17.timing.rpt",
+      "A  studies/isi_cd/caracterizacion_lut/reportes/add_W17.util.rpt",
+      "A  studies/isi_cd/caracterizacion_lut/reportes/add_W20.timing.rpt",
+      "A  studies/isi_cd/caracterizacion_lut/reportes/add_W20.util.rpt",
+      "A  studies/isi_cd/caracterizacion_lut/reportes/bfly_W18.timing.rpt",
+      "A  studies/isi_cd/caracterizacion_lut/reportes/bfly_W18.util.rpt",
+      "A  studies/isi_cd/caracterizacion_lut/reportes/bfly_r4_W17.timing.rpt",
+      "A  studies/isi_cd/caracterizacion_lut/reportes/bfly_r4_W17.util.rpt",
+      "A  studies/isi_cd/caracterizacion_lut/reportes/bfly_r4reg_W17.timing.rpt",
+      "A  studies/isi_cd/caracterizacion_lut/reportes/bfly_r4reg_W17.util.rpt",
+      "A  studies/isi_cd/caracterizacion_lut/reportes/cmul3.timing.rpt",
+      "A  studies/isi_cd/caracterizacion_lut/reportes/cmul3.util.rpt",
+      "A  studies/isi_cd/caracterizacion_lut/reportes/rot_m16.timing.rpt",
+      "A  studies/isi_cd/caracterizacion_lut/reportes/rot_m16.util.rpt",
+      "A  studies/isi_cd/caracterizacion_lut/reportes/rot_m2352.timing.rpt",
+      "A  studies/isi_cd/caracterizacion_lut/reportes/rot_m2352.util.rpt",
+      "A  studies/isi_cd/caracterizacion_lut/reportes/rot_m432.timing.rpt",
+      "A  studies/isi_cd/caracterizacion_lut/reportes/rot_m432.util.rpt",
+      "A  studies/isi_cd/caracterizacion_lut/reportes/rot_w8.timing.rpt",
+      "A  studies/isi_cd/caracterizacion_lut/reportes/rot_w8.util.rpt",
+      "A  studies/isi_cd/caracterizacion_lut/reportes/rot_w8_W17_12.timing.rpt",
+      "A  studies/isi_cd/caracterizacion_lut/reportes/rot_w8_W17_12.util.rpt",
+      "A  studies/isi_cd/caracterizacion_lut/reportes/rot_w8mux_W17_12.timing.rpt",
+      "A  studies/isi_cd/caracterizacion_lut/reportes/rot_w8mux_W17_12.util.rpt",
+      "A  studies/isi_cd/caracterizacion_lut/reportes/rotdsp_m2352.timing.rpt",
+      "A  studies/isi_cd/caracterizacion_lut/reportes/rotdsp_m2352.util.rpt",
+      "A  studies/isi_cd/caracterizacion_lut/reportes/rotdsp_m432_W17_12.timing.rpt",
+      "A  studies/isi_cd/caracterizacion_lut/reportes/rotdsp_m432_W17_12.util.rpt",
+      "A  studies/isi_cd/caracterizacion_lut/reportes/rotvar_rom24_W17_12.timing.rpt",
+      "A  studies/isi_cd/caracterizacion_lut/reportes/rotvar_rom24_W17_12.util.rpt",
+      "A  studies/isi_cd/caracterizacion_lut/reportes/rotvar_rom8_W17_12.timing.rpt",
+      "A  studies/isi_cd/caracterizacion_lut/reportes/rotvar_rom8_W17_12.util.rpt",
+      "A  studies/isi_cd/caracterizacion_lut/resultados.csv",
+      "A  studies/isi_cd/caracterizacion_lut/rtl/add_reg.v",
+      "A  studies/isi_cd/caracterizacion_lut/rtl/bfly_r2.v",
+      "A  studies/isi_cd/caracterizacion_lut/rtl/bfly_r4.v",
+      "A  studies/isi_cd/caracterizacion_lut/rtl/cmul3.v",
+      "A  studies/isi_cd/caracterizacion_lut/rtl/rot_const.v",
+      "A  studies/isi_cd/caracterizacion_lut/rtl/rot_const_dsp.v",
+      "A  studies/isi_cd/caracterizacion_lut/rtl/rot_var_rom_c24.v",
+      "A  studies/isi_cd/caracterizacion_lut/rtl/rot_var_rom_c8.v",
+      "A  studies/isi_cd/caracterizacion_lut/rtl/rot_w8.v",
+      "A  studies/isi_cd/caracterizacion_lut/rtl/rot_w8_mux.v",
+      "A  studies/isi_cd/caracterizacion_lut/run.tcl",
+      "AM studies/isi_cd/notebooks/08_escenario_60gbd_1p2sps.ipynb",
+      "AM studies/isi_cd/notebooks/09_evidencias_cd_isi_72gsps.ipynb",
+      "AM studies/isi_cd/notebooks/utils_08.py",
+      "AM studies/isi_cd/notebooks/utils_09.py",
+      "AM studies/isi_cd/notebooks/utils_09b.py",
+      "AM studies/isi_cd/notebooks/utils_09c.py",
+      "AM studies/isi_cd/notebooks/utils_09d.py",
+      "A  studies/isi_cd/resultados/08_escenario_60gbd/csv/T1_cd_peor_caso.csv",
+      "A  studies/isi_cd/resultados/08_escenario_60gbd/csv/T1_cd_por_canal.csv",
+      "A  studies/isi_cd/resultados/08_escenario_60gbd/csv/T1_entrada.csv",
+      "A  studies/isi_cd/resultados/08_escenario_60gbd/csv/T1_isi_peor_caso.csv",
+      "A  studies/isi_cd/resultados/08_escenario_60gbd/csv/T1_isi_por_canal.csv",
+      "A  studies/isi_cd/resultados/08_escenario_60gbd/csv/T1_resumen.csv",
+      "A  studies/isi_cd/resultados/08_escenario_60gbd/csv/T1b_cd_10a20km.csv",
+      "A  studies/isi_cd/resultados/08_escenario_60gbd/csv/T2_cd_fir_nrmse_vs_K.csv",
+      "A  studies/isi_cd/resultados/08_escenario_60gbd/csv/T2_cd_fir_resumen.csv",
+      "A  studies/isi_cd/resultados/08_escenario_60gbd/csv/T3_cd_primer_orden.csv",
+      "A  studies/isi_cd/resultados/08_escenario_60gbd/csv/T4_sqnr_precision_reducida.csv",
+      "A  studies/isi_cd/resultados/08_escenario_60gbd/csv/T5_isi_K_minimo.csv",
+      "AM studies/isi_cd/resultados/08_escenario_60gbd/csv/T5_isi_curvas_vs_K.csv",
+      "A  studies/isi_cd/resultados/08_escenario_60gbd/csv/T5_salto_en_nyquist.csv",
+      "AM studies/isi_cd/resultados/08_escenario_60gbd/csv/T5b_isi_acumulador.csv",
+      "A  studies/isi_cd/resultados/08_escenario_60gbd/csv/T6_isi_peor_caso_m4.csv",
+      "A  studies/isi_cd/resultados/08_escenario_60gbd/csv/T7_dsp_cd_primer_orden.csv",
+      "A  studies/isi_cd/resultados/08_escenario_60gbd/csv/T7_dsp_isi_ffa.csv",
+      "A  studies/isi_cd/resultados/08_escenario_60gbd/csv/senal_comun_canales.csv",
+      "A  studies/isi_cd/resultados/08_escenario_60gbd/csv/senal_comun_correlacion.csv",
+      "A  studies/isi_cd/resultados/08_escenario_60gbd/fig/G1_histogramas.png",
+      "AM studies/isi_cd/resultados/08_escenario_60gbd/fig/G1_histogramas.svg",
+      "A  studies/isi_cd/resultados/08_escenario_60gbd/fig/G2_cd_nrmse_vs_K.png",
+      "AM studies/isi_cd/resultados/08_escenario_60gbd/fig/G2_cd_nrmse_vs_K.svg",
+      "A  studies/isi_cd/resultados/08_escenario_60gbd/fig/G3_sqnr_bx_bh.png",
+      "AM studies/isi_cd/resultados/08_escenario_60gbd/fig/G3_sqnr_bx_bh.svg",
+      "A  studies/isi_cd/resultados/08_escenario_60gbd/fig/G4_isi_K_vs_B.png",
+      "AM studies/isi_cd/resultados/08_escenario_60gbd/fig/G4_isi_K_vs_B.svg",
+      "A  studies/isi_cd/resultados/08_escenario_60gbd/fig/G5_bessel4_modulo_retardo.png",
+      "AM studies/isi_cd/resultados/08_escenario_60gbd/fig/G5_bessel4_modulo_retardo.svg",
+      "A  studies/isi_cd/resultados/08_escenario_60gbd/fig/G6_dsp_vs_P.png",
+      "AM studies/isi_cd/resultados/08_escenario_60gbd/fig/G6_dsp_vs_P.svg",
+      "AM studies/isi_cd/resultados/08_escenario_60gbd/meta.json",
+      "AM studies/isi_cd/resultados/09_evidencias_cd_isi/csv/T-E10_esquinas.csv",
+      "A  studies/isi_cd/resultados/09_evidencias_cd_isi/csv/T-E11_configuracion_por_tolerancia.csv",
+      "A  studies/isi_cd/resultados/09_evidencias_cd_isi/csv/T-E11_todas_las_que_cumplen.csv",
+      "A  studies/isi_cd/resultados/09_evidencias_cd_isi/csv/T-E11a_alcance_cd_vs_t.csv",
+      "A  studies/isi_cd/resultados/09_evidencias_cd_isi/csv/T-E11b_k_isi_vs_t.csv",
+      "A  studies/isi_cd/resultados/09_evidencias_cd_isi/csv/T-E11c_recursos_cd_128_32.csv",
+      "A  studies/isi_cd/resultados/09_evidencias_cd_isi/csv/T-E11d_sqnr_128_32.csv",
+      "A  studies/isi_cd/resultados/09_evidencias_cd_isi/csv/T-E12a_esquinas_10km_128_32.csv",
+      "A  studies/isi_cd/resultados/09_evidencias_cd_isi/csv/T-E12b_error_frecuencia_128_32_10km.csv",
+      "A  studies/isi_cd/resultados/09_evidencias_cd_isi/csv/T-E13_descomposiciones.csv",
+      "A  studies/isi_cd/resultados/09_evidencias_cd_isi/csv/T-E13a_verificacion_flotante.csv",
+      "A  studies/isi_cd/resultados/09_evidencias_cd_isi/csv/T-E13b_rotadores_por_transformada.csv",
+      "A  studies/isi_cd/resultados/09_evidencias_cd_isi/csv/T-E13c_w16_en_lut.csv",
+      "A  studies/isi_cd/resultados/09_evidencias_cd_isi/csv/T-E14_p96.csv",
+      "AM studies/isi_cd/resultados/09_evidencias_cd_isi/csv/T-E14b_fusion_cd_isi.csv",
+      "AM studies/isi_cd/resultados/09_evidencias_cd_isi/csv/T-E14c_isi_ffa_p96.csv",
+      "A  studies/isi_cd/resultados/09_evidencias_cd_isi/csv/T-E14d_rotadores_128_carriles.csv",
+      "A  studies/isi_cd/resultados/09_evidencias_cd_isi/csv/T-E15_efecto_w8.csv",
+      "A  studies/isi_cd/resultados/09_evidencias_cd_isi/csv/T-E15a_w8_17_12.csv",
+      "A  studies/isi_cd/resultados/09_evidencias_cd_isi/csv/T-E16_recursos_16_carriles.csv",
+      "A  studies/isi_cd/resultados/09_evidencias_cd_isi/csv/T-E16a_tasas_error_latencia.csv",
+      "A  studies/isi_cd/resultados/09_evidencias_cd_isi/csv/T-E16b_nrmse_metodo.csv",
+      "A  studies/isi_cd/resultados/09_evidencias_cd_isi/csv/T-E16c_rotadores_por_frontera.csv",
+      "A  studies/isi_cd/resultados/09_evidencias_cd_isi/csv/T-E16d_rotadores_fifo_por_transformada.csv",
+      "A  studies/isi_cd/resultados/09_evidencias_cd_isi/csv/T-E16e_isi_ffa.csv",
+      "A  studies/isi_cd/resultados/09_evidencias_cd_isi/csv/T-E16f_verificacion.csv",
+      "A  studies/isi_cd/resultados/09_evidencias_cd_isi/csv/T-E16h_desglose.csv",
+      "A  studies/isi_cd/resultados/09_evidencias_cd_isi/csv/T-E17_radix.csv",
+      "A  studies/isi_cd/resultados/09_evidencias_cd_isi/csv/T-E17a_verificacion_flotante.csv",
+      "AM studies/isi_cd/resultados/09_evidencias_cd_isi/csv/T-E18a_invariancia_sps.csv",
+      "A  studies/isi_cd/resultados/09_evidencias_cd_isi/csv/T-E18b_evm_por_sps.csv",
+      "A  studies/isi_cd/resultados/09_evidencias_cd_isi/csv/T-E18c_costo_vs_sps.csv",
+      "A  studies/isi_cd/resultados/09_evidencias_cd_isi/csv/T-E18d_B_mayor_0p6.csv",
+      "A  studies/isi_cd/resultados/09_evidencias_cd_isi/csv/T-E19_efecto_d2_13.csv",
+      "A  studies/isi_cd/resultados/09_evidencias_cd_isi/csv/T-E19a_piezas_d2_13.csv",
+      "AM studies/isi_cd/resultados/09_evidencias_cd_isi/csv/T-E1_parametros_cd.csv",
+      "AM studies/isi_cd/resultados/09_evidencias_cd_isi/csv/T-E2_fuerza_cd.csv",
+      "AM studies/isi_cd/resultados/09_evidencias_cd_isi/csv/T-E3_todas_las_opciones.csv",
+      "AM studies/isi_cd/resultados/09_evidencias_cd_isi/csv/T-E3b_K_fir_y_error_os.csv",
+      "A  studies/isi_cd/resultados/09_evidencias_cd_isi/csv/T-E3c_alcance.csv",
+      "A  studies/isi_cd/resultados/09_evidencias_cd_isi/csv/T-E4_dsp_fir_por_cd.csv",
+      "A  studies/isi_cd/resultados/09_evidencias_cd_isi/csv/T-E4_dsp_primer_orden_y_os.csv",
+      "A  studies/isi_cd/resultados/09_evidencias_cd_isi/csv/T-E5_cd_peor_caso.csv",
+      "A  studies/isi_cd/resultados/09_evidencias_cd_isi/csv/T-E5_corrida_larga.csv",
+      "AM studies/isi_cd/resultados/09_evidencias_cd_isi/csv/T-E5_isi_peor_caso.csv",
+      "AM studies/isi_cd/resultados/09_evidencias_cd_isi/csv/T-E5_rango_q115_todas.csv",
+      "A  studies/isi_cd/resultados/09_evidencias_cd_isi/csv/T-E5_sqnr_cuantizacion_sola.csv",
+      "AM studies/isi_cd/resultados/09_evidencias_cd_isi/csv/T-E6a_criterio_e_B06.csv",
+      "AM studies/isi_cd/resultados/09_evidencias_cd_isi/csv/T-E6d_evm.csv",
+      "A  studies/isi_cd/resultados/09_evidencias_cd_isi/csv/T-E6e_dsp_isi.csv",
+      "A  studies/isi_cd/resultados/09_evidencias_cd_isi/csv/T-E7_memoria_equivalente.csv",
+      "A  studies/isi_cd/resultados/09_evidencias_cd_isi/csv/T-E8_resumen.csv",
+      "A  studies/isi_cd/resultados/09_evidencias_cd_isi/csv/T-E9_recursos.csv",
+      "A  studies/isi_cd/resultados/09_evidencias_cd_isi/csv/T-E9a_sqnr_vs_anchos.csv",
+      "A  studies/isi_cd/resultados/09_evidencias_cd_isi/csv/T-E9b_rotadores.csv",
+      "A  studies/isi_cd/resultados/09_evidencias_cd_isi/csv/T-E9c_calibracion.csv",
+      "AM studies/isi_cd/resultados/09_evidencias_cd_isi/csv/T-E9d_isi_ffa_ordenes.csv",
+      "A  studies/isi_cd/resultados/09_evidencias_cd_isi/csv/T-E9e_memorias.csv",
+      "A  studies/isi_cd/resultados/09_evidencias_cd_isi/csv/T-E9f_desglose_cd_P48.csv",
+      "A  studies/isi_cd/resultados/09_evidencias_cd_isi/csv/T-E9g_lut_cd_vs_anchos_P48.csv",
+      "A  studies/isi_cd/resultados/09_evidencias_cd_isi/csv/T-E9h_recursos_generales_en_DSP.csv",
+      "A  studies/isi_cd/resultados/09_evidencias_cd_isi/csv/T-E9i_recursos_vigentes_vs_P.csv",
+      "A  studies/isi_cd/resultados/09_evidencias_cd_isi/fig/G-E10_esquinas_vs_cd_efectiva.png",
+      "A  studies/isi_cd/resultados/09_evidencias_cd_isi/fig/G-E10_esquinas_vs_cd_efectiva.svg",
+      "A  studies/isi_cd/resultados/09_evidencias_cd_isi/fig/G-E12a_esquinas_10km_128_32.png",
+      "A  studies/isi_cd/resultados/09_evidencias_cd_isi/fig/G-E12a_esquinas_10km_128_32.svg",
+      "A  studies/isi_cd/resultados/09_evidencias_cd_isi/fig/G-E12b_error_frecuencia_os_128_32_10km.png",
+      "A  studies/isi_cd/resultados/09_evidencias_cd_isi/fig/G-E12b_error_frecuencia_os_128_32_10km.svg",
+      "A  studies/isi_cd/resultados/09_evidencias_cd_isi/fig/G-E13_descomposiciones_dsp_lut.png",
+      "A  studies/isi_cd/resultados/09_evidencias_cd_isi/fig/G-E13_descomposiciones_dsp_lut.svg",
+      "A  studies/isi_cd/resultados/09_evidencias_cd_isi/fig/G-E14_p96_opciones.png",
+      "A  studies/isi_cd/resultados/09_evidencias_cd_isi/fig/G-E14_p96_opciones.svg",
+      "A  studies/isi_cd/resultados/09_evidencias_cd_isi/fig/G-E16_fft_16_carriles.png",
+      "A  studies/isi_cd/resultados/09_evidencias_cd_isi/fig/G-E16_fft_16_carriles.svg",
+      "A  studies/isi_cd/resultados/09_evidencias_cd_isi/fig/G-E17_radix_16_64_carriles.png",
+      "A  studies/isi_cd/resultados/09_evidencias_cd_isi/fig/G-E17_radix_16_64_carriles.svg",
+      "A  studies/isi_cd/resultados/09_evidencias_cd_isi/fig/G-E18_ojos_constelaciones_sps.png",
+      "A  studies/isi_cd/resultados/09_evidencias_cd_isi/fig/G-E18_ojos_constelaciones_sps.svg",
+      "A  studies/isi_cd/resultados/09_evidencias_cd_isi/fig/G-E2_fuerza_cd.png",
+      "A  studies/isi_cd/resultados/09_evidencias_cd_isi/fig/G-E2_fuerza_cd.svg",
+      "A  studies/isi_cd/resultados/09_evidencias_cd_isi/fig/G-E3a_nrmse_vs_cd.png",
+      "A  studies/isi_cd/resultados/09_evidencias_cd_isi/fig/G-E3a_nrmse_vs_cd.svg",
+      "A  studies/isi_cd/resultados/09_evidencias_cd_isi/fig/G-E3d_error_frecuencia_os.png",
+      "A  studies/isi_cd/resultados/09_evidencias_cd_isi/fig/G-E3d_error_frecuencia_os.svg",
+      "A  studies/isi_cd/resultados/09_evidencias_cd_isi/fig/G-E4_dsp_vs_cd_P48.png",
+      "A  studies/isi_cd/resultados/09_evidencias_cd_isi/fig/G-E4_dsp_vs_cd_P48.svg",
+      "A  studies/isi_cd/resultados/09_evidencias_cd_isi/fig/G-E5_pico_cd_vs_rms.png",
+      "A  studies/isi_cd/resultados/09_evidencias_cd_isi/fig/G-E5_pico_cd_vs_rms.svg",
+      "A  studies/isi_cd/resultados/09_evidencias_cd_isi/fig/G-E6a_isi_K_vs_B.png",
+      "A  studies/isi_cd/resultados/09_evidencias_cd_isi/fig/G-E6a_isi_K_vs_B.svg",
+      "A  studies/isi_cd/resultados/09_evidencias_cd_isi/fig/G-E6b_prototipo_nyquist.png",
+      "A  studies/isi_cd/resultados/09_evidencias_cd_isi/fig/G-E6b_prototipo_nyquist.svg",
+      "AM studies/isi_cd/resultados/09_evidencias_cd_isi/fig/G-E6c_modulo_retardo_K12.png",
+      "AM studies/isi_cd/resultados/09_evidencias_cd_isi/fig/G-E6c_modulo_retardo_K12.svg",
+      "AM studies/isi_cd/resultados/09_evidencias_cd_isi/fig/G-E6d_constelacion_isi.png",
+      "AM studies/isi_cd/resultados/09_evidencias_cd_isi/fig/G-E6d_constelacion_isi.svg",
+      "A  studies/isi_cd/resultados/09_evidencias_cd_isi/fig/G-E9a_recursos_vs_P.png",
+      "A  studies/isi_cd/resultados/09_evidencias_cd_isi/fig/G-E9a_recursos_vs_P.svg",
+      "A  studies/isi_cd/resultados/09_evidencias_cd_isi/fig/G-E9b_lut_cd_vs_anchos_P48.png",
+      "A  studies/isi_cd/resultados/09_evidencias_cd_isi/fig/G-E9b_lut_cd_vs_anchos_P48.svg",
+      "A  studies/isi_cd/resultados/09_evidencias_cd_isi/informe.html",
+      "A  studies/isi_cd/resultados/09_evidencias_cd_isi/meta.json",
+      "AM studies/isi_cd/tests/test_cd_decision38.py",
+      "?? studies/isi_cd/tests/test_isi_d30b_notebooks.py"
+    ]
+  },
+  "versiones": {
+    "numpy": "2.5.3",
+    "scipy": "1.18.1",
+    "matplotlib": "3.11.2"
+  },
+  "escenario": {
+    "Rs": 60000000000.0,
+    "sps": 1.2,
+    "wavelength": 1.55e-06,
+    "rolloff": 0.1,
+    "fs": 72000000000.0,
+    "Ts": 1.3888888888888888e-11,
+    "sps_up": 6,
+    "sps_down": 5
+  },
+  "senal_comun": "utils_08.common_signal (ver meta.json del 08)",
+  "cd": {
+    "D_ps_nm_km": 17.0,
+    "lambda_m": 1.55e-06,
+    "grilla_ps_nm": [
+      0,
+      5,
+      10,
+      17,
+      25,
+      50,
+      75,
+      100,
+      150,
+      200,
+      300,
+      400,
+      600,
+      800
+    ],
+    "S_alt_ps_nm2_km": 0.057,
+    "S_alt_en": [
+      200,
+      800
+    ],
+    "nominal_ps_nm": 200,
+    "opcional_ps_nm": 800,
+    "pares_os": [
+      [
+        128,
+        32
+      ],
+      [
+        256,
+        64
+      ],
+      [
+        512,
+        128
+      ]
+    ],
+    "pares_os_E7": [
+      [
+        256,
+        64
+      ],
+      [
+        512,
+        128
+      ],
+      [
+        1024,
+        256
+      ],
+      [
+        2048,
+        512
+      ]
+    ],
+    "K_B_max": 81,
+    "tolerancias": [
+      0.01,
+      0.001
+    ],
+    "medicion": "contra cd_reference con el mismo S, segunda mitad sin 256 muestras por borde, peor de X e Y; (C) con retardo V/2"
+  },
+  "e5": {
+    "rms": [
+      0.25,
+      0.22,
+      0.2,
+      0.18
+    ],
+    "desfasaje_bits": 2047,
+    "corridas": [
+      [
+        0,
+        8191,
+        16383,
+        24575
+      ],
+      [
+        2047,
+        10238,
+        18430,
+        26622
+      ],
+      [
+        4094,
+        12285,
+        20477,
+        28669
+      ],
+      [
+        6141,
+        14332,
+        22524,
+        30716
+      ]
+    ],
+    "simbolos_corrida_larga": 327680,
+    "borde_muestras": 1024,
+    "rms_max_sin_saturar": {
+      "nominal": 0.22,
+      "opcional": 0.2
+    }
+  },
+  "e4_externo": {
+    "C_256_64_dsp": {
+      "48": 1128,
+      "96": 2256,
+      "192": 1536
+    },
+    "nota": "analisis externo, no recalculado"
+  },
+  "e6": {
+    "diseno": "e",
+    "K": 12,
+    "perfiles": [
+      "gaussiano",
+      "Bessel m=4",
+      "Butterworth m=4"
+    ],
+    "reutiliza": "csv del 08"
+  },
+  "e9": {
+    "dispositivo": {
+      "LUT": 425280,
+      "FF": 850560,
+      "BRAM36": 1080,
+      "URAM": 80,
+      "DSP": 4272
+    },
+    "fuente_dispositivo": "base de partes de Vivado 2024.2, xczu48dr-fsvg1517-2-e",
+    "criterio_diseno": {
+      "LUT": 0.7,
+      "FF": 0.7,
+      "DSP": 0.8,
+      "BRAM36": 0.8
+    },
+    "W_d_min": 17,
+    "W_c_min": 12,
+    "W_h": 18,
+    "calibracion": {
+      "add": 0.9444444444444444,
+      "bfly": 0.9473684210526315,
+      "rot": 0.8887147335423198,
+      "rot MCM": 0.9545454545454546,
+      "w8": 0.7307692307692307,
+      "ff": 0.9862637362637363,
+      "dsp": 1.0,
+      "w8 (18, 16)": 0.5706521739130435,
+      "w8 mux": 0.7108843537414966,
+      "bfly r4": 0.8445945945945946
+    },
+    "calibrado_con_sintesis": true,
+    "rotador_constante_en_dsp": {
+      "LUT": 0,
+      "FF": 0,
+      "DSP": 3
+    }
+  },
+  "e10": {
+    "esquinas": [
+      [
+        18,
+        0.092,
+        40,
+        1565
+      ],
+      [
+        18,
+        0,
+        40,
+        1530
+      ],
+      [
+        17,
+        0.057,
+        10,
+        1550
+      ],
+      [
+        18,
+        0.092,
+        10,
+        1565
+      ],
+      [
+        3.5,
+        0.092,
+        40,
+        1330
+      ],
+      [
+        -3.5,
+        0.092,
+        40,
+        1285
+      ],
+      [
+        0,
+        0.092,
+        40,
+        1310
+      ],
+      [
+        18,
+        0.092,
+        0,
+        1550
+      ]
+    ],
+    "os": [
+      256,
+      64
+    ]
+  },
+  "e12": {
+    "esquinas_10km": [
+      [
+        18,
+        0.092,
+        10,
+        1565
+      ],
+      [
+        18,
+        0,
+        10,
+        1530
+      ],
+      [
+        17,
+        0.057,
+        10,
+        1550
+      ],
+      [
+        3.5,
+        0.092,
+        10,
+        1330
+      ],
+      [
+        -3.5,
+        0.092,
+        10,
+        1285
+      ],
+      [
+        0,
+        0.092,
+        10,
+        1310
+      ]
+    ],
+    "os": [
+      128,
+      32
+    ],
+    "alternativa": [
+      256,
+      64
+    ]
+  },
+  "e11": {
+    "tolerancias": [
+      0.01,
+      0.02,
+      0.03,
+      0.05
+    ],
+    "pares_os": [
+      [
+        128,
+        32
+      ],
+      [
+        256,
+        64
+      ]
+    ],
+    "P": [
+      48,
+      96
+    ],
+    "snr_enlace_db": 16,
+    "perdida_snr": "10*log10(1 + t^2*10^1.6), formula de la tarea D2.4",
+    "mas_barata": "menor max(%DSP/80, %LUT/70, %FF/70)",
+    "base": {
+      "DSP": 2664.0,
+      "LUT": 187598.24561403508,
+      "FF": 211632.47252747256
+    }
+  },
+  "e13": {
+    "descomposiciones": {
+      "radix-2": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "radix-2² (vigente)": [
+        1,
+        2,
+        2,
+        2
+      ],
+      "radix-2³ (2³·2³·2)": [
+        3,
+        3,
+        1
+      ],
+      "radix-2³ (2·2³·2³)": [
+        1,
+        3,
+        3
+      ],
+      "radix-2⁴ (2⁴·2³)": [
+        4,
+        3
+      ],
+      "radix-2⁴ (2³·2⁴)": [
+        3,
+        4
+      ]
+    },
+    "L": 128,
+    "V": 32,
+    "P": 48,
+    "P_FFT": 64,
+    "base": "radix-2² (vigente)",
+    "conteo_decision_36": {
+      "LUT": 92114.19679633867,
+      "FF": 84992.26373626375,
+      "DSP": 1824.0
+    },
+    "criterio_constante": "un solo valor no trivial por carril, aunque alterne con 1 o con un trivial"
+  },
+  "e14": {
+    "P": 96,
+    "os": [
+      128,
+      32
+    ],
+    "isi_elegida": {
+      "radix-2²": {
+        "a": 2,
+        "b": 1,
+        "orden": "2-2-3"
+      },
+      "2³·2⁴": {
+        "a": 2,
+        "b": 1,
+        "orden": "2-2-3"
+      }
+    },
+    "criterio": {
+      "DSP": 3417.6000000000004,
+      "LUT": 297696.0,
+      "FF": 595392.0
+    },
+    "fusion_ref": "cd_reference + perfil sin truncar (h_reference), retardo = centroide"
+  },
+  "d2_10": {
+    "w8_17_12": "rot_w8_W17_12 y rot_w8mux_W17_12 en caracterizacion_lut",
+    "w8mux_reg_ff": 95,
+    "K_w8": 0.7307692307692307,
+    "K_w8_mux": 0.7108843537414966,
+    "K_w8_18_16": 0.5706521739130435
+  },
+  "d2_11": {
+    "auditoria": "figuras y tablas del 09 contra el contexto vigente (celda antes de E8)",
+    "G_E9a": "CD (128, 32) radix-2², generales en DSP; P = 192 como 2 instancias de P = 96; ISI con la mejor FFA por P; fusión = CD sola",
+    "C_vigente_dsp": {
+      "48": 1776,
+      "96": 2832,
+      "192": 5664
+    },
+    "C_alternativa_dsp": {
+      "48": 1800,
+      "96": 3600,
+      "192": 6432
+    },
+    "fusion_P48": {
+      "radix-2²": {
+        "LUT": 96868.63157894736,
+        "FF": 86010.08791208793,
+        "DSP": 1776.0
+      },
+      "2³·2⁴": {
+        "LUT": 120948.63157894736,
+        "FF": 100740.92307692308,
+        "DSP": 1296.0
+      }
+    }
+  },
+  "d2_12": {
+    "e16": {
+      "configs": {
+        "a": [
+          128,
+          32
+        ],
+        "b": [
+          128,
+          64
+        ],
+        "c": [
+          256,
+          128
+        ],
+        "d": [
+          384,
+          192
+        ]
+      },
+      "P": {
+        "a": 12,
+        "b": 8,
+        "c": 8,
+        "d": 8
+      },
+      "P_FFT": 16,
+      "f_clk": [
+        375000000.0,
+        184320000.0
+      ],
+      "recursos": {
+        "a": {
+          "CD (2 pol.)": {
+            "DSP": 492.0,
+            "LUT": 28251.15789473684,
+            "FF": 50757.9120879121
+          },
+          "ISI": {
+            "DSP": 216.0,
+            "LUT": 18518.666666666668,
+            "FF": 23173.252747252747
+          },
+          "CD + ISI separadas": {
+            "DSP": 708.0,
+            "LUT": 46769.82456140351,
+            "FF": 73931.16483516485
+          },
+          "CD + ISI fusionadas": {
+            "DSP": 492.0,
+            "LUT": 28251.15789473684,
+            "FF": 50757.9120879121
+          },
+          "CD, una polarización (como CDC)": {
+            "DSP": 246.0,
+            "LUT": 14413.57894736842,
+            "FF": 25378.95604395605
+          }
+        },
+        "b": {
+          "CD (2 pol.)": {
+            "DSP": 492.0,
+            "LUT": 27451.15789473684,
+            "FF": 54545.16483516485
+          },
+          "ISI": {
+            "DSP": 216.0,
+            "LUT": 4661.777777777777,
+            "FF": 6785.494505494506
+          },
+          "CD + ISI separadas": {
+            "DSP": 708.0,
+            "LUT": 32112.935672514617,
+            "FF": 61330.65934065935
+          },
+          "CD + ISI fusionadas": {
+            "DSP": 492.0,
+            "LUT": 27451.15789473684,
+            "FF": 54545.16483516485
+          },
+          "CD, una polarización (como CDC)": {
+            "DSP": 246.0,
+            "LUT": 14013.57894736842,
+            "FF": 27272.582417582424
+          }
+        },
+        "c": {
+          "CD (2 pol.)": {
+            "DSP": 504.0,
+            "LUT": 35273.89473684211,
+            "FF": 98731.5934065934
+          },
+          "ISI": {
+            "DSP": 216.0,
+            "LUT": 4661.777777777777,
+            "FF": 6785.494505494506
+          },
+          "CD + ISI separadas": {
+            "DSP": 720.0,
+            "LUT": 39935.67251461989,
+            "FF": 105517.08791208791
+          },
+          "CD + ISI fusionadas": {
+            "DSP": 504.0,
+            "LUT": 35273.89473684211,
+            "FF": 98731.5934065934
+          },
+          "CD, una polarización (como CDC)": {
+            "DSP": 252.0,
+            "LUT": 17924.947368421053,
+            "FF": 49365.7967032967
+          }
+        },
+        "d": {
+          "CD (2 pol.)": {
+            "DSP": 684.0,
+            "LUT": 60030.61870978386,
+            "FF": 146369.95604395604
+          },
+          "ISI": {
+            "DSP": 216.0,
+            "LUT": 4661.777777777777,
+            "FF": 6785.494505494506
+          },
+          "CD + ISI separadas": {
+            "DSP": 900.0,
+            "LUT": 64692.39648756164,
+            "FF": 153155.45054945056
+          },
+          "CD + ISI fusionadas": {
+            "DSP": 684.0,
+            "LUT": 60030.61870978386,
+            "FF": 146369.95604395604
+          },
+          "CD, una polarización (como CDC)": {
+            "DSP": 342.0,
+            "LUT": 30347.30935489193,
+            "FF": 73184.97802197802
+          }
+        },
+        "ref.": {
+          "CD (2 pol.)": {
+            "DSP": 1776.0,
+            "LUT": 96868.63157894736,
+            "FF": 86010.08791208793
+          },
+          "ISI": {
+            "DSP": 864.0,
+            "LUT": 74074.66666666667,
+            "FF": 81189.23076923078
+          },
+          "CD + ISI separadas": {
+            "DSP": 2640.0,
+            "LUT": 170943.29824561405,
+            "FF": 167199.31868131872
+          },
+          "CD + ISI fusionadas": {
+            "DSP": 1776.0,
+            "LUT": 96868.63157894736,
+            "FF": 86010.08791208793
+          },
+          "CD, una polarización (como CDC)": {
+            "DSP": 888.0,
+            "LUT": 49590.31578947368,
+            "FF": 43005.04395604396
+          }
+        }
+      },
+      "recomendada": "a (128, 32)",
+      "verificacion": "16 = 64 carriles = utils_09b.os_fixed bit a bit con (128, 32)"
+    },
+    "e17": {
+      "L128": [
+        "radix-2",
+        "radix-4 (4·4·4·2)",
+        "radix-4 (2·4·4·4)",
+        "radix-2² (vigente)",
+        "radix-2² con la R2 al final (2²·2²·2²·2)",
+        "radix-8 (8·8·2)",
+        "radix-2³ (2³·2³·2)",
+        "radix-2³ (2·2³·2³)",
+        "radix-2⁴ (2⁴·2³)",
+        "radix-2⁴ (2³·2⁴)"
+      ],
+      "L384": [
+        "radix-3 + radix-2² (3·2·4·4·4)",
+        "radix-3 + radix-2 (3·2⁷)"
+      ],
+      "carriles": [
+        16,
+        64
+      ]
+    },
+    "e18": {
+      "sps": [
+        1.2,
+        1.5,
+        2.0,
+        4.0
+      ],
+      "n_simbolos": 8000,
+      "referencia": "H(f) ideal sobre toda la señal; 4 sps",
+      "receptor": "rx.recover, span 64; también a 12 sps con interpolación ideal"
+    }
+  },
+  "d2_13": {
+    "piezas": "rotvar_rom8_W17_12, rotvar_rom24_W17_12, bfly_r4_W17, bfly_r4reg_W17 en caracterizacion_lut",
+    "K_bfly_r4": 0.8445945945945946,
+    "rotador_variable_rom": {
+      "8": {
+        "LUT": 9,
+        "FF": 3,
+        "DSP": 3
+      },
+      "24": {
+        "LUT": 19,
+        "FF": 5,
+        "DSP": 3
+      }
+    },
+    "aplicado_a": "E16 y E17 (rotadores variables con ROM y mariposas de r entradas); E9 a E15 con el conteo anterior",
+    "propuesta": "radix-4 4·4·4·2 en lugar de radix-2² (sin cambiar la decisión 36)"
+  },
+  "tiempos_s": {
+    "E1_s": 0.1,
+    "E2_s": 2.2,
+    "E3_calculo_s": 9.7,
+    "E3_s": 11.5,
+    "E4_s": 0.5,
+    "E5_corridas_s": 6.1,
+    "E5_larga_s": 3.7,
+    "E5_s": 10.3,
+    "E6_calculo_s": 12.8,
+    "E6_s": 18.1,
+    "E7_s": 0.5,
+    "E9_sqnr_s": 11.5,
+    "E9_s": 16.8,
+    "E10_s": 0.9,
+    "E11_s": 1.2,
+    "E12_s": 1.9,
+    "E13_s": 2.5,
+    "E14_s": 2.6,
+    "D2.10_s": 0.1,
+    "E16_error_s": 1.2,
+    "E16_verif_s": 3.2,
+    "E16_s": 5.7,
+    "E17_s": 7.0,
+    "D2.13_s": 0.1,
+    "E18_tablas_s": 3.6,
+    "E18_s": 11.6,
+    "total": 94.2
+  }
+}

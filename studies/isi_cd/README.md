@@ -1,0 +1,26 @@
+# studies/isi_cd/
+
+Estudios de arquitectura de la **ISI** y la **CD** para el escenario del proyecto (DP-16QAM, 60 GBd, 1,2 sps, 72 GS/s, fibra G.652.D). Las decisiones que respaldan están en [`GUIA_ISI_CD.md`](../../models/floating_point/emulador-golden/docs/golden_model/GUIA_ISI_CD.md), §1 (sobre todo 6, 27 y 35 a 38).
+
+| Carpeta | Contenido |
+|---|---|
+| [`notebooks/`](notebooks/) | Notebooks 08 (escenario común) y 09 (evidencias E1 a E19) y sus utilidades `utils_08.py`, `utils_09*.py` |
+| [`resultados/`](resultados/) | Salidas de los notebooks: figuras (PNG y SVG), CSV, `meta.json` e `informe.html` |
+| [`caracterizacion_lut/`](caracterizacion_lut/) | Síntesis en Vivado de piezas chicas (mariposas, rotadores) que calibran el modelo de recursos |
+| [`tests/`](tests/) | Cruces del núcleo (flotante y bit a bit) contra los modelos de los notebooks |
+
+**Por dónde empezar:** la *Guía de lectura* al principio del notebook 09 dice qué secciones están vigentes y cuáles son pruebas de escenarios que no se podían realizar.
+
+## Cómo correr
+
+Con el entorno del golden (que tiene instalados `emulador-golden` y `emulador-fixed`):
+
+```bash
+. models/floating_point/emulador-golden/.venv/bin/activate     # desde la raíz del repositorio
+cd studies/isi_cd
+jupyter nbconvert --to notebook --execute --inplace notebooks/09_evidencias_cd_isi_72gsps.ipynb
+jupyter nbconvert --to html notebooks/09_evidencias_cd_isi_72gsps.ipynb --output-dir resultados/09_evidencias_cd_isi --output informe
+pytest                                                         # tests de esta carpeta
+```
+
+El 09 lee los CSV del 08 (`resultados/08_escenario_60gbd/csv/`) y los costos de `caracterizacion_lut/resultados.csv`; no hace falta Vivado para correrlo. Tiempos medidos en la lenovo: 08, 2 min 23 s; 09, 1 min 39 s.

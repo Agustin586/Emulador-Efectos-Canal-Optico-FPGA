@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "emulador-fixed"
+version = "0.1.0"
+description = "Modelo bit a bit en punto fijo de la ISI y la CD (réplica en Python de la aritmética ac_fixed)"
+requires-python = ">=3.10"
+# emulador-golden se instala aparte, en modo editable, desde models/floating_point/emulador-golden
+dependencies = ["numpy", "emulador-golden"]
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[tool.setuptools.packages.find]
+include = ["emulador_fixed*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
