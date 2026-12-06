@@ -8051,9 +8051,9 @@ a.anchor-link {
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
-<h2 id="Verificaci%C3%B3n-del-overlap-save-con-V-%E2%89%A0-L/2">Verificación del overlap-save con V ≠ L/2<a class="anchor-link" href="#Verificaci%C3%B3n-del-overlap-save-con-V-%E2%89%A0-L/2">¶</a></h2><p>El del núcleo (<code>cd_hbar</code>, <code>cd_overlap_save</code>) fija V = N = L/2. <code>utils_09.os_hbar(L, V, …)</code> y <code>os_apply(x, H̄, V)</code> generalizan: cada trama toma V muestras de la anterior y L − V nuevas, H̄[k] = H(f<sub>k</sub>)·exp(−j2πk(V/2)/L), se descartan las primeras V muestras de la IFFT y la salida queda retrasada V/2. Tres controles:</p>
+<h2 id="Verificaci%C3%B3n-del-overlap-save-con-V-%E2%89%A0-L/2">Verificación del overlap-save con V ≠ L/2<a class="anchor-link" href="#Verificaci%C3%B3n-del-overlap-save-con-V-%E2%89%A0-L/2">¶</a></h2><p>Cuando se escribió este notebook (D2.1), el del núcleo (<code>cd_hbar</code>, <code>cd_overlap_save</code>) fijaba V = N = L/2, y <code>utils_09.os_hbar(L, V, …)</code> y <code>os_apply(x, H̄, V)</code> lo generalizaban. Desde D3.0 el núcleo acepta V cualquiera, y desde D3.2h estas dos funciones son las del núcleo (una sola implementación). El algoritmo: cada trama toma V muestras de la anterior y L − V nuevas, H̄[k] = H(f<sub>k</sub>)·exp(−j2πk(V/2)/L), se descartan las primeras V muestras de la IFFT y la salida queda retrasada V/2. Tres controles:</p>
 <ol>
-<li>con V = L/2 coincide con el núcleo;</li>
+<li>con V = L/2 coincide con el núcleo (desde D3.2h, por construcción);</li>
 <li>con CD = 0 devuelve x retrasada V/2;</li>
 <li>contra <code>cd_reference</code>, el error baja al subir L y es grande cuando R &gt; V + 1 (a 800 ps/nm, R = 33 y V = 32 con (128, 32)).</li>
 </ol>
@@ -8588,7 +8588,7 @@ a.anchor-link {
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>16 casos en 10 s
+<pre>16 casos en 12 s
 </pre>
 </div>
 </div>
@@ -23296,7 +23296,7 @@ registro intermedio del W8 con multiplexor: 95 FF por pieza (conteo)
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
-<pre>{'E1_s': 0.1, 'E2_s': 2.3, 'E3_calculo_s': 9.9, 'E3_s': 11.8, 'E4_s': 0.5, 'E5_corridas_s': 6.3, 'E5_larga_s': 4.0, 'E5_s': 10.7, 'E6_calculo_s': 13.4, 'E6_s': 19.0, 'E7_s': 0.5, 'E9_sqnr_s': 11.8, 'E9_s': 17.1, 'E10_s': 1.0, 'E11_s': 1.3, 'E12_s': 2.0, 'E13_s': 2.6, 'E14_s': 2.5, 'D2.10_s': 0.1, 'E16_error_s': 1.2, 'E16_verif_s': 3.3, 'E16_s': 5.9, 'E17_s': 7.2, 'D2.13_s': 0.1, 'E18_tablas_s': 3.8, 'E18_s': 12.0, 'total': 97.2}
+<pre>{'E1_s': 0.2, 'E2_s': 4.0, 'E3_calculo_s': 11.7, 'E3_s': 13.6, 'E4_s': 0.5, 'E5_corridas_s': 6.1, 'E5_larga_s': 3.7, 'E5_s': 10.2, 'E6_calculo_s': 12.6, 'E6_s': 18.0, 'E7_s': 0.5, 'E9_sqnr_s': 11.5, 'E9_s': 16.9, 'E10_s': 1.0, 'E11_s': 1.2, 'E12_s': 2.0, 'E13_s': 2.6, 'E14_s': 2.5, 'D2.10_s': 0.1, 'E16_error_s': 1.3, 'E16_verif_s': 3.3, 'E16_s': 5.9, 'E17_s': 7.0, 'D2.13_s': 0.1, 'E18_tablas_s': 3.7, 'E18_s': 11.7, 'total': 98.8}
 guardado en /home/wanda/Documentos/Fulgor/PROCOM/Emulador-Efectos-Canal-Optico-FPGA/studies/isi_cd/resultados/09_evidencias_cd_isi
 </pre>
 </div>

@@ -1071,6 +1071,16 @@ jupyter nbconvert --to notebook --execute --inplace notebooks/02_isi_generica.ip
 - **Tests:** ningún test verificaba los criterios viejos. `utils_10` pierde `CRIT_TAU_PCT` y `CRIT_WIDTH_PCT`; test nuevo `test_d32g_criteria_128_32_at_200`.
 - **Listo cuando:** el notebook 10 corre, `informe.html` está regenerado y el pytest completo pasa.
 
+**D3.2h · Overlap-save común: los estudios usan el del golden** (notebooks 09 y 10; sin cambios en el núcleo)
+- **Por qué había dos:** el notebook 09 (D2.1, 2026-11-22) escribió `utils_09.os_hbar` y `os_apply` porque entonces `cd_hbar` fijaba V = L/2. Desde D3.0 (2026-12-05) `cd_hbar` acepta V, y `cd_overlap_save` siempre aceptó cualquier V par con 0 < V < L. Solo el bloque `ChromaticDispersion` restringe a las (L, V) del hardware (`cd_os_check`).
+- **Cambio:**
+  - `utils_09.os_apply` es `emulador.cd.cd_overlap_save`;
+  - `utils_09.os_hbar` y `utils_10.hbar` llaman a `cd_hbar(L − V, …, V=V)`;
+  - `utils_10.H_cd` queda, porque evalúa H_CD en frecuencias arbitrarias (respuesta efectiva de E20.2);
+  - los usuarios de `os_apply` (`utils_09b`, `utils_09c`, `utils_10`) no cambian.
+- **Tests:** nuevo `test_os_common_d32h.py` (igualdad bit a bit con el golden en las 7 (L, V) de E20); los de equivalencia existentes pasan sin cambios.
+- **Listo cuando:** los notebooks 09 y 10 dan los mismos CSV que antes (salvo ruido de redondeo) y el pytest completo pasa.
+
 **D3.3 · Nivel RMS común 0,20** (decisión 42; sin archivos compartidos)
 - **Medición previa** (relación con la decisión 34, con la señal común):
   - con RMS 0,20, pico 0,558 a la entrada y 0,856 a la salida de la CD a 200 ps/nm, sin saturación;
@@ -1186,6 +1196,7 @@ Cada casilla es una tarea atómica: un commit y un push (ver §3.0). Se marca en
 - [x] D3.2c · E21: desglose de recursos de la configuración decidida (notebook 10; suma 492 DSP / 28 251 LUT / 50 758 FF en la CD y 216 DSP en la ISI)
 - [ ] D3.2d · Especificación de la arquitectura vigente (reemplaza la archivada)
 - [x] D3.3 · Nivel RMS común 0,20 (decisión 42; la 34 queda en conflicto, sin cambiar)
+- [x] D3.2h · Overlap-save común: los estudios (09, 10) usan `cd_hbar` y `cd_overlap_save` del golden
 - [x] D3.2g · E20: criterios de CD equivalente (decisión 43): NRMSE, pendiente de τ, ensanchamiento promedio y EVM; (128, 32) es equivalente
 - [x] D3.2f · E20.7: constelación a la salida de `ChromaticDispersion` (128, 32) y de su réplica bit a bit (17, 12) contra la CD ideal
 - [x] D3.2e · Entorno reproducible para los notebooks: versiones exactas (`env/requirements-lock.txt`), `env/setup_env.sh`, `env/check_env.py` y kernel `emulador-golden` en los notebooks (falta correr `setup_env.sh` en la asus)

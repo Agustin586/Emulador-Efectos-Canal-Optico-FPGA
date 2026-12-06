@@ -7,7 +7,8 @@ NO es parte del núcleo del golden. Reutiliza ``utils_08`` (señal común, ajust
 por mínimos cuadrados, prototipos de la ISI, FFA) y agrega solo lo que falta:
 
   - overlap-save con bloque L y solapamiento V cualquiera (``os_hbar``,
-    ``os_apply``): el del núcleo fija V = L/2;
+    ``os_apply``): desde D3.2h son ``cd_hbar`` y ``cd_overlap_save`` del golden,
+    con la CD dada por CD acumulada;
   - CD parametrizada por CD acumulada D·z;
   - FIR complejo por ecuaciones normales (rápido hasta K = 81);
   - respuesta efectiva del overlap-save por posición dentro del bloque;
@@ -25,7 +26,7 @@ import scipy.linalg
 from scipy.signal import fftconvolve
 
 import utils_08 as u8
-from emulador.cd import cd_R, cd_reference, cd_transfer
+from emulador.cd import cd_hbar, cd_overlap_save, cd_R, cd_reference, cd_transfer
 from emulador.common import rrc_taps
 from emulador.config import D_si, S_si
 from emulador.metrics import nrmse
@@ -74,32 +75,16 @@ def cd_R_of(cd_ps_nm: float, D_ps: float = D_PS) -> int:
 def os_hbar(L: int, V: int, cd_ps_nm: float, S_ps: float = 0.0, D_ps: float = D_PS, lam: float = LAM) -> np.ndarray:
     """H̄[k] = H_CD(f_k)·exp(-j2πk(V/2)/L), FFT de L puntos (orden de ``np.fft``).
 
-    Con V = L/2 es ``cd_hbar(L/2, ...)`` del núcleo.
+    Es ``cd_hbar(L − V, ..., V=V)`` del golden (D3.2h), con la CD dada por CD acumulada.
     """
     if V % 2 or not 0 < V < L:
         raise ValueError(f"os_hbar: V tiene que ser par y 0 < V < L: L={L}, V={V}")
-    k = np.fft.fftfreq(L) * L
-    H = cd_transfer(L, FS, D_si(D_ps), lam, z_m(cd_ps_nm, D_ps), S_si(S_ps))
-    return H * np.exp(-2j * np.pi * k * (V / 2) / L)
+    return cd_hbar(L - V, FS, D_si(D_ps), lam, z_m(cd_ps_nm, D_ps), S_si(S_ps), V=V)
 
 
-def os_apply(x: np.ndarray, Hbar: np.ndarray, V: int) -> np.ndarray:
-    """Overlap-save: tramas de L = len(Hbar) con V muestras de la trama anterior y L - V nuevas.
-
-    FFT -> × H̄ -> IFFT -> se descartan las primeras V muestras. La primera trama
-    va precedida por V ceros. Salida de largo nb·(L - V), nb = ⌈n/(L - V)⌉;
-    y[n] corresponde a x[n - V/2]. Opera sobre el último eje.
-    """
-    x = np.asarray(x, dtype=complex)
-    L = Hbar.shape[-1]
-    M = L - V
-    n = x.shape[-1]
-    nb = -(-n // M)
-    widths = [(0, 0)] * (x.ndim - 1) + [(V, nb * M - n)]
-    xz = np.pad(x, widths)
-    frames = xz[..., np.arange(nb)[:, None] * M + np.arange(L)]
-    y = np.fft.ifft(np.fft.fft(frames, axis=-1) * Hbar, axis=-1)[..., V:]
-    return y.reshape(x.shape[:-1] + (nb * M,))
+# Overlap-save con L = len(H̄) y V cualesquiera: el del golden (D3.2h). La primera trama va
+# precedida por V ceros; salida de largo nb·(L − V); y[n] corresponde a x[n − V/2].
+os_apply = cd_overlap_save
 
 
 def os_aligned(x: np.ndarray, L: int, V: int, cd_ps_nm: float, S_ps: float = 0.0) -> np.ndarray:

@@ -1,7 +1,8 @@
 """Utilidades del notebook 10 (configuración decidida de la CD y la ISI): E20 (D3.2b) y E21 (D3.2c).
 
 NO es parte del núcleo ni lo modifica. Reutiliza el overlap-save con L y V
-cualesquiera de ``utils_09`` (``os_apply``), los planes de FFT de ``utils_09d``
+cualesquiera del golden (``cd_hbar``, ``cd_overlap_save``; ``utils_09.os_apply`` es el mismo
+desde D3.2h), los planes de FFT de ``utils_09d``
 (radix-2², radix-2, radix-4) y el modelo bit a bit del núcleo (``emulador_fixed``).
 
 E20 · ¿La CD emulada es la misma al cambiar (L, V) y el radix?
@@ -28,7 +29,7 @@ import utils_08 as u8
 import utils_09 as u9
 import utils_09b as ub
 import utils_09d as ud
-from emulador.cd import cd_R, cd_reference
+from emulador.cd import cd_hbar, cd_R, cd_reference
 from emulador.cd.physics import betas
 from emulador.config import C, D_si, S_si
 from emulador.metrics import nrmse, rms_width
@@ -111,9 +112,9 @@ def cases_0_200() -> list[Cd]:
 # Overlap-save y referencia
 # --------------------------------------------------------------------------
 def hbar(L: int, V: int, cd: Cd) -> np.ndarray:
-    """H̄[k] = H_CD(f_k)·exp(−j2πk(V/2)/L) en la grilla de L puntos (como ``utils_09.os_hbar``)."""
-    k = np.fft.fftfreq(L) * L
-    return H_cd(np.fft.fftfreq(L, 1 / FS), cd) * np.exp(-2j * np.pi * k * (V / 2) / L)
+    """H̄[k] = H_CD(f_k)·exp(−j2πk(V/2)/L) en la grilla de L puntos: ``cd_hbar`` del golden (D3.2h)."""
+    D, lam, z, S = cd.si()
+    return cd_hbar(L - V, FS, D, lam, z, S, V=V)
 
 
 def H_cd(f: np.ndarray, cd: Cd) -> np.ndarray:
