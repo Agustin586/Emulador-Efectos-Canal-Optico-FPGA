@@ -12,11 +12,11 @@ Réplica en Python, **bit a bit**, de la aritmética en punto fijo del hardware 
 
 ## Instalación y tests
 
-Se instala en el **mismo entorno** que el golden, en modo editable:
+Se instala en el **mismo entorno** que el golden, en modo editable. Lo hace `models/floating_point/emulador-golden/env/setup_env.sh` (decisión 41); a mano:
 
 ```bash
 . models/floating_point/emulador-golden/.venv/bin/activate     # desde la raíz del repositorio
-pip install -e models/fixed_point/emulador-real/emulador-fixed
+pip install --no-deps -e models/fixed_point/emulador-real/emulador-fixed
 cd models/fixed_point/emulador-real/emulador-fixed && pytest
 ```
 

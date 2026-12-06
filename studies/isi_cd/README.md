@@ -13,7 +13,7 @@ Estudios de arquitectura de la **ISI** y la **CD** para el escenario del proyect
 
 ## Cómo correr
 
-Con el entorno del golden (que tiene instalados `emulador-golden` y `emulador-fixed`):
+Con el entorno del golden (`models/floating_point/emulador-golden/env/setup_env.sh` lo crea con las versiones exactas y el kernel `emulador-golden`):
 
 ```bash
 . models/floating_point/emulador-golden/.venv/bin/activate     # desde la raíz del repositorio

@@ -43,7 +43,8 @@ El avance se coordina con **tareas atómicas**: cada casilla de la checklist (§
 3. Leer la sección del paso en §3 de la guía y verificar que no contradiga §1.
    - Si hace falta una decisión nueva, preguntarle a Wanda y agregarla como fila de §1.
    - Una fila "sin confirmar" no se aplica al código.
-4. Tests primero, después la implementación. Correr `cd $G && . .venv/bin/activate && pytest` (completo).
+4. Tests primero, después la implementación. Correr el pytest completo (golden, punto fijo y estudios), desde la raíz:
+   `. $G/.venv/bin/activate && pytest $G/tests models/fixed_point/emulador-real/emulador-fixed/tests studies/isi_cd/tests`.
 5. Marcar la casilla de la tarea en §4, en el mismo commit.
    - Mensaje: `[golden-isi-cd] <ID> <descripción>`, sin firmas.
    - Si algún test falla, avisar antes de commitear.
@@ -68,5 +69,6 @@ Si la sesión termina a mitad de una tarea: commit `[golden-isi-cd] <ID> WIP: <q
   - los bloques heredan de `common.Block` e implementan `process`;
   - campos de los bloques en unidades de hoja de datos con sufijo, y cálculo interno en SI;
   - con los parámetros por defecto el efecto es nulo.
-- **Entorno:** venv por máquina en `$G/.venv` (ignorado). Instalación: `pip install -e ".[dev,notebooks]"` y, una vez por máquina, `nbstripout --install` (borra las salidas de los notebooks al commitear).
-- **Tests:** `cd $G && pytest`. `tests/test_contract.py` tiene que seguir pasando siempre.
+- **Entorno:** venv por máquina en `$G/.venv` (ignorado). Instalación y reparación: `$G/env/setup_env.sh` (versiones exactas de `$G/env/requirements-lock.txt`, `emulador-golden` y `emulador-fixed` editables, kernel de Jupyter `emulador-golden`, `nbstripout --install`); verificación: `$G/.venv/bin/python $G/env/check_env.py`. Correrlo después de cada `git pull` que cambie el lock.
+- **Tests:** el pytest completo de arriba (tres carpetas). `$G/tests/test_contract.py` tiene que seguir pasando siempre.
+- **Estructura** (D3.2a, guía §2.4): golden en flotante en `$G`; modelo bit a bit en `models/fixed_point/emulador-real/emulador-fixed/`; estudios de arquitectura en `studies/isi_cd/`; decisiones anteriores en `archive/isi_cd/` (con `INDICE.md`).
