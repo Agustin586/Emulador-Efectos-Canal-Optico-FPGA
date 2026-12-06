@@ -1,0 +1,9 @@
+factor,piezas medidas,paso,síntesis / conteo
+add,sumadores (add_W14/17/20),D2.2,0.9444444444444444
+bfly,mariposa radix-2 (bfly_W18),D2.2,0.9473684210526315
+rot,rotadores constantes en LUT (no se usan),D2.2,0.8887147335423198
+w8,"W8 a (17, 12) (rot_w8_W17_12)",D2.10,0.7307692307692307
+w8 mux,"W8 con mux a (17, 12) (rot_w8mux_W17_12)",D2.10,0.7108843537414966
+ff,FF de las piezas de D2.2,D2.2,0.9862637362637363
+dsp,DSP (cmul3),D2.2,1.0
+bfly r4,mariposa radix-4 (no se usa),D2.13,0.8445945945945946

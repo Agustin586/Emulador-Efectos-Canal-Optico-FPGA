@@ -1,0 +1,18 @@
+pieza,módulo,parámetros,paso,LUT síntesis,LUT conteo,FF síntesis,FF conteo,DSP síntesis,DSP conteo,WNS ns
+add_W14,add_reg,W 14,D2.2,14,15,43,43,0,0,1.878
+add_W17,add_reg,W 17,D2.2,17,18,52,52,0,0,1.883
+add_W20,add_reg,W 20,D2.2,20,21,61,61,0,0,1.952
+bfly_W18,bfly_r2,W 18,D2.2,72,76,148,148,0,0,1.765
+rot_m16,rot_const,WD 18 WC 16 C 32758 S -804,D2.2,604,396,102,106,0,0,-0.519
+rot_m432,rot_const,WD 18 WC 16 C 25833 S -20160,D2.2,451,660,104,106,0,0,-0.329
+rot_m2352,rot_const,WD 18 WC 16 C -29269 S 14733,D2.2,646,858,104,106,0,0,-0.145
+rot_w8,rot_w8,WD 18 WC 16 K 23170,D2.2,210,368,104,106,0,0,0.081
+cmul3,cmul3,WD 18 WC 18,D2.2,0,0,0,,3,3,1.119
+rotdsp_m2352,rot_const_dsp,WD 18 WC 16 C -29269 S 14733,D2.3,0,0,0,0,3,3,1.196
+rotdsp_m432_W17_12,rot_const_dsp,WD 17 WC 12 C 1615 S -1260,D2.3,0,0,0,0,3,3,1.196
+rot_w8_W17_12,rot_w8,WD 17 WC 12 K 1448,D2.10,190,260,88,94,0,0,0.015
+rot_w8mux_W17_12,rot_w8_mux,WD 17 WC 12 K 1448,D2.10,209,294,89,95,0,0,-0.307
+rotvar_rom8_W17_12,rot_var_rom_c8,WD 17 WC 12,D2.13,9,24,3,0,3,3,1.119
+rotvar_rom24_W17_12,rot_var_rom_c24,WD 17 WC 12,D2.13,19,24,5,0,3,3,1.119
+bfly_r4_W17,bfly_r4,W 17 REG 0,D2.13,250,296,288,288,0,0,0.265
+bfly_r4reg_W17,bfly_r4,W 17 REG 1,D2.13,280,296,432,432,0,0,1.687

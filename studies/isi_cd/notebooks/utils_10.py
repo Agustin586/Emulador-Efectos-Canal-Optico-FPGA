@@ -374,3 +374,219 @@ def save_meta(meta: dict) -> None:
 
 
 md_table = u8.md_table
+
+
+# ==========================================================================
+# E21 · Desglose de recursos de la configuración decidida (D3.2c)
+# ==========================================================================
+# Configuración decidida (decisiones 6, 36 y 38): CD overlap-save (128, 32), FFT radix-2² de 16 carriles,
+# 2 polarizaciones, (W_d, W_c) = (17, 12), entrada de 12 muestras por ciclo; ISI con K = 12, FFA 2-2-3.
+P_IN, W_D, W_C, K_ISI = 12, 17, 12, 12
+FFA_ORDER = "2-2-3"
+TOTAL_CD = {"DSP": 492, "LUT": 28251, "FF": 50758}  # T-E16, configuración a (notebook 09)
+TOTAL_ISI_DSP = 216
+
+
+def _model_piece(name: str, params: str) -> dict:
+    """Conteo de cada pieza sintetizada (el mismo de la celda de calibración del notebook 09, E9)."""
+    from emulador_fixed.cd_fft import twiddle_table
+
+    wd_cal, wc_cal = 18, 16
+    Wp = wd_cal + wc_cal - 1
+    p = dict(zip(params.split()[::2], map(int, params.split()[1::2])))
+    if name.startswith("add"):
+        W = p["W"]
+        return {"LUT": W + 1, "LUT MCM": W + 1, "FF": 2 * W + W + 1, "DSP": 0}
+    if name.startswith("bfly_r4"):
+        W, reg = p["W"], p["REG"]
+        return {"LUT": 8 * (W + 1) + 8 * (W + 2), "LUT MCM": 8 * (W + 1) + 8 * (W + 2),
+                "FF": 8 * W + 8 * (W + 2) + (8 * (W + 1) if reg else 0), "DSP": 0}
+    if name.startswith("rotvar_rom"):
+        C = int(name.split("_")[1].removeprefix("rom"))
+        lut = 2 * p["WC"] * -(-C // 64)
+        return {"LUT": lut, "LUT MCM": lut, "FF": 0, "DSP": 3}
+    if name.startswith("bfly"):
+        W = p["W"]
+        return {"LUT": 4 * (W + 1), "LUT MCM": 4 * (W + 1), "FF": 4 * W + 4 * (W + 1), "DSP": 0}
+    if name.startswith("rot_m"):
+        base, mcm = ub.const_mult_adders(p["C"], p["S"])
+        return {"LUT": 2 * base * Wp + 2 * Wp, "LUT MCM": 2 * mcm * Wp + 2 * Wp,
+                "FF": 2 * wd_cal + 2 * (wd_cal + wc_cal + 1), "DSP": 0}
+    if name.startswith("rot_w8"):
+        wd, wc = p["WD"], p["WC"]
+        mux = "mux" in name
+        lut = 2 * (wd + 1) + 2 * (len(ub.csd(p["K"])) - 1) * (wd + wc - 1) + (2 * wd if mux else 0)
+        return {"LUT": lut, "LUT MCM": lut, "FF": 2 * wd + 2 * (wd + wc + 1) + int(mux), "DSP": 0}
+    if name == "cmul3":
+        return {"LUT": 0, "LUT MCM": 0, "FF": None, "DSP": 3}
+    if name.startswith("rotdsp"):
+        return {"LUT": 0, "LUT MCM": 0, "FF": 0, "DSP": 3}
+    raise ValueError(name)
+
+
+# pieza sintetizada -> paso en el que se midió (caracterizacion_lut/README.md)
+STEP_OF = {"add_W14": "D2.2", "add_W17": "D2.2", "add_W20": "D2.2", "bfly_W18": "D2.2", "rot_m16": "D2.2", "rot_m432": "D2.2",
+           "rot_m2352": "D2.2", "rot_w8": "D2.2", "cmul3": "D2.2", "rotdsp_m2352": "D2.3", "rotdsp_m432_W17_12": "D2.3",
+           "rot_w8_W17_12": "D2.10", "rot_w8mux_W17_12": "D2.10", "rotvar_rom8_W17_12": "D2.13", "rotvar_rom24_W17_12": "D2.13",
+           "bfly_r4_W17": "D2.13", "bfly_r4reg_W17": "D2.13"}
+
+
+def calibration() -> dict:
+    """Factores síntesis / conteo y piezas medidas, desde ``caracterizacion_lut/resultados.csv`` (como E9 del 09).
+
+    Devuelve {"K": factores, "ROTDSP": rotador constante en DSP medido, "ROTVAR": función C -> costo del
+    rotador variable con ROM medido, "cal": filas (pieza, síntesis, conteo, paso)}.
+    """
+    rows = ub.read_calibration()
+    if rows is None:
+        raise FileNotFoundError("falta caracterizacion_lut/resultados.csv")
+    cal = []
+    for r in rows:
+        m = _model_piece(r["caso"], r["parametros"])
+        cal.append({"pieza": r["caso"], "módulo": r["modulo"], "parámetros": r["parametros"], "paso": STEP_OF.get(r["caso"], "?"),
+                    "LUT síntesis": int(r["LUT"]), "LUT conteo": m["LUT"], "FF síntesis": int(r["FF"]), "FF conteo": m["FF"],
+                    "DSP síntesis": int(r["DSP"]), "DSP conteo": m["DSP"], "WNS ns": float(r["WNS_ns"])})
+
+    def ratio(sel, a, b):
+        num, den = sum(c[a] for c in cal if sel(c["pieza"])), sum(c[b] for c in cal if sel(c["pieza"]))
+        return num / den
+
+    names = {c["pieza"] for c in cal}
+    K = {"add": ratio(lambda n: n.startswith("add"), "LUT síntesis", "LUT conteo"),
+         "bfly": ratio(lambda n: n.startswith("bfly_W"), "LUT síntesis", "LUT conteo"),
+         "rot": ratio(lambda n: n.startswith("rot_m"), "LUT síntesis", "LUT conteo"),
+         "w8": ratio(lambda n: n == "rot_w8_W17_12", "LUT síntesis", "LUT conteo"),
+         "w8 mux": ratio(lambda n: n == "rot_w8mux_W17_12", "LUT síntesis", "LUT conteo"),
+         "ff": ratio(lambda n: n.startswith(("add", "bfly_W", "rot_m")) or n == "rot_w8", "FF síntesis", "FF conteo"),
+         "dsp": ratio(lambda n: n == "cmul3", "DSP síntesis", "DSP conteo")}
+    if "bfly_r4_W17" in names:
+        K["bfly r4"] = ratio(lambda n: n == "bfly_r4_W17", "LUT síntesis", "LUT conteo")
+    rd = next(c for c in cal if c["pieza"] == "rotdsp_m432_W17_12")
+    ROTDSP = {"LUT": rd["LUT síntesis"], "FF": rd["FF síntesis"], "DSP": rd["DSP síntesis"]}
+    rv = {int(c["pieza"].split("_")[1].removeprefix("rom")): {"LUT": c["LUT síntesis"], "FF": c["FF síntesis"], "DSP": c["DSP síntesis"]}
+          for c in cal if c["pieza"].startswith("rotvar_rom")}
+
+    def ROTVAR(C):
+        lo, hi = min(rv), max(rv)
+        if C <= lo or C >= hi:
+            return rv[lo if C <= lo else hi]
+        t = (C - lo) / (hi - lo)
+        return {q: rv[lo][q] + t * (rv[hi][q] - rv[lo][q]) for q in ("LUT", "FF", "DSP")}
+
+    return {"K": K, "ROTDSP": ROTDSP, "ROTVAR": ROTVAR, "cal": cal}
+
+
+def _qty(row: dict, cnt, n_pol: int = 2) -> tuple[int, str]:
+    """Cantidad de piezas de una fila del conteo y su unidad."""
+    import re
+
+    nT = 2 * n_pol
+    comp, note = row["componente"], row["nota"]
+    if comp == "sumadores de mariposa":
+        n_layers = int(re.match(r"(\d+) capas", note).group(1))
+        return n_layers * cnt.Pf // 2 * nT, "mariposas radix-2"
+    if comp.startswith("×H̄"):
+        return cnt.Pf * n_pol, "multiplicadores complejos"
+    if comp.startswith("retardos"):
+        return len(cnt.fifos) * nT, "FIFO (una por capa con d ≥ 16 y transformada)"
+    if comp.startswith("reordenamiento"):
+        return n_pol, "uno por polarización"
+    m = re.match(r"(\d+) por transformada", note)
+    if m:
+        return int(m.group(1)) * nT, "rotadores"
+    return 0, ""
+
+
+# fila del conteo -> (pieza en E21, fuente del costo por pieza, clave del factor de LUT o None)
+CD_PIECES = {
+    "sumadores de mariposa": ("mariposas radix-2²", "Vivado D2.2: bfly_W18 (calibración del conteo)", "bfly"),
+    "rotadores constantes generales (en DSP)": ("rotadores constantes en DSP", "Vivado D2.3: rotdsp_m432_W17_12 (costo medido)", None),
+    "rotadores variables (3 DSP)": ("rotadores variables con ROM de 8 palabras", "Vivado D2.13: rotvar_rom8_W17_12 (costo medido)", None),
+    "rotadores W8": ("W8 constantes en LUT", "Vivado D2.10: rot_w8_W17_12 (calibración del conteo)", "w8"),
+    "W8 variables (W8 + mux)": ("W8 variables en LUT (W8 + mux, con registro)", "Vivado D2.10: rot_w8mux_W17_12 (calibración del conteo)", "w8 mux"),
+    "triviales alternantes (mux)": ("triviales alternantes (mux de ±j)", "conteo (2·W_d LUT de mux); sin pieza medida", None),
+    "×H̄ (multiplicador complejo, 3 DSP)": ("×H̄ (multiplicador complejo)", "Vivado D2.2: cmul3 (calibración del conteo)", None),
+    "retardos entre ciclos (primeras etapas)": ("FIFO entre ciclos (etapas con d ≥ 16)", "conteo en FF (2·d muestras de 2·W_d bits)", None),
+    "reordenamiento de entrada (incluye solapamiento de 32)": ("reordenamiento de entrada y buffer de solapamiento (V = 32)",
+                                                              "conteo (mux por bit y registros de antigüedad)", None),
+    "reordenamiento de salida": ("reordenamiento de salida", "conteo (mux por bit y registros de antigüedad)", None),
+}
+
+
+def breakdown_cd(cal: dict) -> tuple[list[dict], dict]:
+    """Desglose de la CD (2 pol.) pieza por pieza, con el mismo modelo que ``utils_09d.totals``.
+
+    Devuelve (filas, total). Cada fila: cantidad, conteo por pieza, costo por pieza usado,
+    factor de calibración, fuente y total calibrado.
+    """
+    K, ROTDSP, ROTVAR = cal["K"], cal["ROTDSP"], cal["ROTVAR"]
+    cnt = ud.cd_count_mixed(P_IN, W_D, W_C, ud.plan_for(128), 32)
+    rows = []
+    for r in cnt.rows:
+        if r["LUT"] == 0 and r["FF"] == 0 and r["DSP"] == 0:
+            continue
+        name, src, kkey = CD_PIECES[r["componente"]]
+        n, unit = _qty(r, cnt)
+        if r["componente"].endswith("(en DSP)") or r["componente"] in ud.ROM_ROWS:
+            pc = ROTDSP if r["componente"].endswith("(en DSP)") else ROTVAR(cnt.C)
+            n_rot = r["DSP"] // 3
+            assert n_rot == n
+            tot = {q: n_rot * pc[q] for q in ("DSP", "LUT", "FF")}
+            per = dict(pc)
+            fl = ff_ = fd = "medido"
+        else:
+            kl = K[kkey] if kkey else 1.0
+            tot = {"LUT": r["LUT"] * kl, "FF": r["FF"] * K["ff"], "DSP": r["DSP"] * K["dsp"]}
+            per = {q: r[q] / n for q in ("DSP", "LUT", "FF")}
+            fl, ff_, fd = kl, K["ff"], K["dsp"]
+        rows.append({"bloque": "CD", "pieza": name, "cantidad": n, "unidad": unit,
+                     "DSP/pieza (conteo)": per["DSP"], "LUT/pieza (conteo)": per["LUT"], "FF/pieza (conteo)": per["FF"],
+                     "factor LUT": fl, "factor FF": ff_, "factor DSP": fd, "fuente del costo": src,
+                     "DSP": tot["DSP"], "LUT": tot["LUT"], "FF": tot["FF"]})
+    for mname, label in (("H̄ doble buffer", "memoria de H̄ (doble buffer, 2·C palabras de 16 carriles)"),
+                         ("bypass", "retardo del bypass (señal sin CD, mismo retardo que el bloque)")):
+        opts = cnt.mem[mname]
+        best = ub.best_mem(opts)
+        lut = opts[best] if best in ("SRL (LUT)", "LUTRAM (LUT)") else 0
+        ff = opts[best] if best == "FF" else 0
+        assert best in ("SRL (LUT)", "LUTRAM (LUT)", "FF"), best
+        rows.append({"bloque": "CD", "pieza": label, "cantidad": 1, "unidad": f"memoria en {best}",
+                     "DSP/pieza (conteo)": 0, "LUT/pieza (conteo)": lut, "FF/pieza (conteo)": ff,
+                     "factor LUT": 1.0, "factor FF": 1.0, "factor DSP": 1.0,
+                     "fuente del costo": f"modelo de memoria (SRL 32, LUTRAM 64×7, FF): la de menor fracción del dispositivo",
+                     "DSP": 0, "LUT": lut, "FF": ff})
+    total = {q: sum(r[q] for r in rows) for q in ("DSP", "LUT", "FF")}
+    ref = ud.totals(cnt, K, ROTDSP, ROTVAR)
+    assert all(abs(total[q] - ref[q]) < 1e-6 for q in total), (total, ref)
+    return rows, total
+
+
+def breakdown_isi(cal: dict) -> tuple[list[dict], dict]:
+    """Desglose de la ISI (4 canales reales, K = 12, entrada de 12 por ciclo, FFA 2-2-3), como ``utils_09c.isi_options``."""
+    import utils_09c as uc
+
+    K = cal["K"]
+    t, err = ub.isi_ffa(P_IN, K_ISI, 2, 1)[FFA_ORDER]
+    assert err < 1e-9
+    n = uc.N_CH_ISI
+    rows = [
+        {"bloque": "ISI", "pieza": "subfiltros FFA: multiplicadores", "cantidad": n * t.mults, "unidad": f"{t.mults} por canal real",
+         "DSP/pieza (conteo)": 1, "LUT/pieza (conteo)": 0, "FF/pieza (conteo)": 0, "factor LUT": 1.0, "factor FF": K["ff"],
+         "factor DSP": K["dsp"], "fuente del costo": "Vivado D2.2: cmul3 (1 DSP por producto real)",
+         "DSP": n * t.mults * K["dsp"], "LUT": 0, "FF": 0},
+        {"bloque": "ISI", "pieza": "subfiltros FFA: registros de coeficientes", "cantidad": n * t.coefs, "unidad": "coeficientes de 18 bits",
+         "DSP/pieza (conteo)": 0, "LUT/pieza (conteo)": 0, "FF/pieza (conteo)": 18, "factor LUT": 1.0, "factor FF": K["ff"],
+         "factor DSP": K["dsp"], "fuente del costo": "conteo (18 FF por coeficiente) × factor FF de D2.2",
+         "DSP": 0, "LUT": 0, "FF": n * t.coefs * 18 * K["ff"]},
+    ]
+    for lab_, widths in (("pre-sumas", t.pre), ("post-sumas", t.post)):
+        rows.append({"bloque": "ISI", "pieza": f"FFA: {lab_} (sumador + registro)", "cantidad": n * len(widths),
+                     "unidad": f"sumadores reales de {min(widths)} a {max(widths)} bits",
+                     "DSP/pieza (conteo)": 0, "LUT/pieza (conteo)": sum(widths) / len(widths), "FF/pieza (conteo)": sum(widths) / len(widths),
+                     "factor LUT": K["add"], "factor FF": K["ff"], "factor DSP": K["dsp"],
+                     "fuente del costo": "Vivado D2.2: add_W14/17/20 (calibración del conteo)",
+                     "DSP": 0, "LUT": n * sum(widths) * K["add"], "FF": n * sum(widths) * K["ff"]})
+    total = {q: sum(r[q] for r in rows) for q in ("DSP", "LUT", "FF")}
+    ref = next(o for o in uc.isi_options(P_IN, K) if (o["a"], o["b"], o["orden"]) == (2, 1, FFA_ORDER))
+    assert all(abs(total[q] - ref[q]) < 1e-6 for q in total), (total, ref)
+    return rows, total

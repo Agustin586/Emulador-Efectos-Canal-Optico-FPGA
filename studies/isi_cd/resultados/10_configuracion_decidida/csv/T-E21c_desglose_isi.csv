@@ -1,0 +1,5 @@
+bloque,pieza,cantidad,unidad,DSP/pieza (conteo),LUT/pieza (conteo),FF/pieza (conteo),factor LUT,factor FF,factor DSP,fuente del costo,DSP,LUT,FF
+ISI,subfiltros FFA: multiplicadores,216,54 por canal real,1,0,0,1.0,0.9862637362637363,1.0,Vivado D2.2: cmul3 (1 DSP por producto real),216.0,0,0
+ISI,subfiltros FFA: registros de coeficientes,216,coeficientes de 18 bits,0,0,18,1.0,0.9862637362637363,1.0,conteo (18 FF por coeficiente) × factor FF de D2.2,0,0,3834.5934065934066
+ISI,FFA: pre-sumas (sumador + registro),168,sumadores reales de 17 a 20 bits,0,17.714285714285715,17.714285714285715,0.9444444444444444,0.9862637362637363,1.0,Vivado D2.2: add_W14/17/20 (calibración del conteo),0,2810.6666666666665,2935.120879120879
+ISI,FFA: post-sumas (sumador + registro),468,sumadores reales de 35 a 37 bits,0,35.53846153846154,35.53846153846154,0.9444444444444444,0.9862637362637363,1.0,Vivado D2.2: add_W14/17/20 (calibración del conteo),0,15708.0,16403.53846153846

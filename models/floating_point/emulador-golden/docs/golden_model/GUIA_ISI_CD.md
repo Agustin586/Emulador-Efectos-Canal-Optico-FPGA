@@ -1032,6 +1032,22 @@ jupyter nbconvert --to notebook --execute --inplace notebooks/02_isi_generica.ip
 - **Salidas:** `studies/isi_cd/resultados/10_configuracion_decidida/` (T-E20a a T-E20g, G-E20a a G-E20e, `informe.html`). Tests: `studies/isi_cd/tests/test_e20_utils10.py`.
 - **Listo cuando:** el notebook 10 corre, las tablas de conclusión y de límites están, y el pytest completo pasa.
 
+**D3.2c · E21: desglose de recursos de la configuración decidida** (notebook 10, `utils_10.py`; sin Vivado: usa las síntesis de D2.2, D2.3, D2.10 y D2.13)
+- **Configuración:** CD (128, 32), 16 carriles, radix-2², 2 polarizaciones, (17, 12). ISI con K = 12, entrada de 12 por ciclo, FFA 2-2-3.
+- **Método:**
+  1. conteo de piezas por transformada (`utils_09d.cd_count_mixed`);
+  2. costo por pieza por fórmula;
+  3. calibración: factor síntesis/conteo de las piezas medidas en `studies/isi_cd/caracterizacion_lut/resultados.csv`, o el costo medido entero para las piezas en DSP;
+  4. suma. Es el mismo modelo que dio T-E16 en el notebook 09.
+- **CD = 492 DSP / 28 251 LUT / 50 758 FF:**
+  - DSP: 116 rotadores variables con ROM (348), 32 ×H̄ (96) y 16 rotadores constantes (48);
+  - LUT: 224 mariposas (15 279, el 54 %);
+  - FF: 12 FIFO entre ciclos (30 046, el 59 %).
+- **ISI = 216 DSP / 18 519 LUT / 23 173 FF:** 216 multiplicadores (54 por canal real) y 468 post-sumas de 35 a 37 bits (15 708 LUT).
+- **Ocupación:** CD + ISI separadas ocupan el 16,6 % de los DSP, el 11,0 % de las LUT y el 8,7 % de los FF del XCZU48DR.
+- **Salidas:** T-E21a a T-E21d y G-E21a en `studies/isi_cd/resultados/10_configuracion_decidida/`. Tests: `studies/isi_cd/tests/test_e21_utils10.py`.
+- **Listo cuando:** el desglose suma los totales de E16 y el pytest completo pasa.
+
 **D3.2e · Entorno reproducible para los notebooks en las dos máquinas** (decisión 41; `env/` del golden; kernel de los notebooks; sin archivos compartidos)
 - **Causa de los errores al cambiar de máquina:** los notebooks pedían el kernel `python3`. Fuera del `.venv` (VS Code, un Jupyter del sistema) eso es el Python del sistema, sin numpy ni `emulador`, y en Ubuntu 24.04 `pip install` ahí está bloqueado ("externally-managed-environment"): las librerías "no se instalan".
 - **Cambio:** `env/requirements-lock.txt` (107 paquetes con versión exacta, de `pip freeze --exclude-editable` en la lenovo; mismas versiones que la asus según CLAUDE.md), `env/setup_env.sh` (idempotente: `.venv`, lock, paquetes propios editables, kernel `emulador-golden`, nbstripout, verificación), `env/check_env.py` y `env/README.md`. Kernel `emulador-golden` en los notebooks 00 a 04, 08 y 09 (nbstripout conserva el `kernelspec`).
@@ -1120,7 +1136,7 @@ Cada casilla es una tarea atómica: un commit y un push (ver §3.0). Se marca en
 - [x] D3.1x · Desempate determinista del criterio (e): en un empate (gaussiano con K par) gana la primera posición; mismos taps en las dos máquinas
 - [x] D3.2a · Orden del repositorio: golden en flotante, modelo bit a bit (`emulador-fixed`), estudios (`studies/isi_cd/`) y decisiones anteriores (`archive/isi_cd/`, con `INDICE.md`); notebooks 00, 02, 03 y 04 actualizados; guía de lectura en el 09; decisiones 14 (confirmada), 39 y 40
 - [x] D3.2b · E20: ¿la CD emulada es la misma al cambiar (L, V) y el radix? (notebook 10; criterios estrictos: equivalentes solo (256, 128) y (384, 192); (128, 32) falla τ en el roll-off y ancho en la peor posición)
-- [ ] D3.2c · E21: desglose de recursos de la configuración decidida
+- [x] D3.2c · E21: desglose de recursos de la configuración decidida (notebook 10; suma 492 DSP / 28 251 LUT / 50 758 FF en la CD y 216 DSP en la ISI)
 - [ ] D3.2d · Especificación de la arquitectura vigente (reemplaza la archivada)
 - [x] D3.2e · Entorno reproducible para los notebooks: versiones exactas (`env/requirements-lock.txt`), `env/setup_env.sh`, `env/check_env.py` y kernel `emulador-golden` en los notebooks (falta correr `setup_env.sh` en la asus)
 

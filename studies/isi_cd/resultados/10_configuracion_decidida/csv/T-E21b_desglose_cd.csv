@@ -1,0 +1,13 @@
+bloque,pieza,cantidad,unidad,DSP/pieza (conteo),LUT/pieza (conteo),FF/pieza (conteo),factor LUT,factor FF,factor DSP,fuente del costo,DSP,LUT,FF
+CD,mariposas radix-2²,224,mariposas radix-2,0.0,72.0,68.0,0.9473684210526315,0.9862637362637363,1.0,Vivado D2.2: bfly_W18 (calibración del conteo),0.0,15279.157894736842,15022.769230769232
+CD,rotadores constantes en DSP,16,rotadores,3,0,0,medido,medido,medido,Vivado D2.3: rotdsp_m432_W17_12 (costo medido),48,0,0
+CD,rotadores variables con ROM de 8 palabras,116,rotadores,3,9,3,medido,medido,medido,Vivado D2.13: rotvar_rom8_W17_12 (costo medido),348,1044,348
+CD,W8 constantes en LUT,16,rotadores,0.0,260.0,34.0,0.7307692307692307,0.9862637362637363,1.0,Vivado D2.10: rot_w8_W17_12 (calibración del conteo),0.0,3040.0,536.5274725274726
+CD,"W8 variables en LUT (W8 + mux, con registro)",8,rotadores,0.0,294.0,129.0,0.7108843537414966,0.9862637362637363,1.0,Vivado D2.10: rot_w8mux_W17_12 (calibración del conteo),0.0,1672.0,1017.8241758241759
+CD,triviales alternantes (mux de ±j),64,rotadores,0.0,34.0,0.0,1.0,0.9862637362637363,1.0,conteo (2·W_d LUT de mux); sin pieza medida,0.0,2176.0,0.0
+CD,×H̄ (multiplicador complejo),32,multiplicadores complejos,3.0,0.0,0.0,1.0,0.9862637362637363,1.0,Vivado D2.2: cmul3 (calibración del conteo),96.0,0.0,0.0
+CD,FIFO entre ciclos (etapas con d ≥ 16),12,FIFO (una por capa con d ≥ 16 y transformada),0.0,0.0,2538.6666666666665,1.0,0.9862637362637363,1.0,conteo en FF (2·d muestras de 2·W_d bits),0.0,0.0,30045.538461538465
+CD,reordenamiento de entrada y buffer de solapamiento (V = 32),2,uno por polarización,0.0,1024.0,1024.0,1.0,0.9862637362637363,1.0,conteo (mux por bit y registros de antigüedad),0.0,2048.0,2019.868131868132
+CD,reordenamiento de salida,2,uno por polarización,0.0,768.0,896.0,1.0,0.9862637362637363,1.0,conteo (mux por bit y registros de antigüedad),0.0,1536.0,1767.3846153846155
+CD,"memoria de H̄ (doble buffer, 2·C palabras de 16 carriles)",1,memoria en SRL (LUT),0,576,0,1.0,1.0,1.0,"modelo de memoria (SRL 32, LUTRAM 64×7, FF): la de menor fracción del dispositivo",0,576,0
+CD,"retardo del bypass (señal sin CD, mismo retardo que el bloque)",1,memoria en LUTRAM (LUT),0,880,0,1.0,1.0,1.0,"modelo de memoria (SRL 32, LUTRAM 64×7, FF): la de menor fracción del dispositivo",0,880,0
