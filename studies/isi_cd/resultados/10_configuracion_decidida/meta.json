@@ -1,0 +1,68 @@
+{
+  "notebook": "10_configuracion_decidida_cd_isi.ipynb",
+  "paso": "D3.2b (E20)",
+  "fecha_utc": "2026-12-06 17:03",
+  "maquina": "wanda-IdeaPad-5-15ALC05",
+  "python": "3.12.3",
+  "numpy": "2.5.3",
+  "scipy": "1.18.1",
+  "escenario": {
+    "Rs": 60000000000.0,
+    "fs": 72000000000.0,
+    "sps": "6/5",
+    "rolloff": 0.1,
+    "D_ps_nm_km": 17.0,
+    "lambda_m": 1.55e-06
+  },
+  "configs": [
+    [
+      64,
+      16
+    ],
+    [
+      128,
+      32
+    ],
+    [
+      128,
+      64
+    ],
+    [
+      256,
+      64
+    ],
+    [
+      256,
+      128
+    ],
+    [
+      384,
+      192
+    ],
+    [
+      512,
+      128
+    ]
+  ],
+  "radix": [
+    "radix-2² (vigente)",
+    "radix-2",
+    "radix-4 (4·4·4·2)"
+  ],
+  "criterios": {
+    "NRMSE": 0.01,
+    "tau_pct": 1.0,
+    "ancho_pct": 1.0,
+    "evm_puntos": 0.1
+  },
+  "tiempos_s": {
+    "señal y referencias": 0.4,
+    "E20.1": 5.0,
+    "E20.2": 5.7,
+    "E20.3": 23.0,
+    "E20.4": 8.8,
+    "E20.5": 19.6,
+    "E20.6": 0.9,
+    "total": 70.3
+  }
+}

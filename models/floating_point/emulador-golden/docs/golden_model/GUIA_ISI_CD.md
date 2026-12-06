@@ -1007,6 +1007,31 @@ jupyter nbconvert --to notebook --execute --inplace notebooks/02_isi_generica.ip
 - **Para comunicar al equipo (archivos compartidos, no se tocaron):** README de la raíz (agregar `studies/` y `archive/`, y que `models/fixed_point/` ya arrancó); `models/fixed_point/emulador-real/README.md` (dice "sin empezar"); `.gitignore` de la raíz (`__pycache__/`, `*.egg-info/`, `.pytest_cache/`). `pyproject.toml` del golden no cambia.
 - **Listo cuando:** pytest completo (las tres carpetas) pasa y el notebook 09 corre desde `studies/isi_cd/`.
 
+**D3.2b · E20: ¿la CD emulada es la misma al cambiar (L, V) y el radix?** (notebook 10 de `studies/isi_cd/`, `utils_10.py`; sin cambios en el núcleo)
+- **Escenario:** decisión 38 (60 GBd, 1,2 sps, DP-16QAM, G.652.D).
+  - (L, V) ∈ {(64, 16), **(128, 32)**, (128, 64), (256, 64), (256, 128), (384, 192), (512, 128)}.
+  - Radix-2², radix-2 y radix-4 4·4·4·2 para L = 128.
+  - CD de 0 a 200 ps/nm más las 6 esquinas de 10 km de E12; para los límites, hasta 800 ps/nm.
+  - Referencia: la CD ideal con la FFT de toda la señal.
+- **Criterios, fijados antes de medir y sin ajustar:**
+  - NRMSE ≤ 1e-2;
+  - τ(f) dentro de ±1 % de max|τ_th| en toda la banda (|f| ≤ 33 GHz, CD ≥ 25 ps/nm);
+  - ensanchamiento RMS de un pulso aislado dentro de ±1 % en la peor de las L − V posiciones de la trama;
+  - EVM compensada con la CD inversa ideal igual a back-to-back, ±0,1 puntos.
+- **Resultados de (128, 32):**
+  - NRMSE 2,49e-3 a 200 ps/nm. En punto fijo (17, 12): 2,53e-3 con RMS 0,20 y 2,79e-3 con RMS 0,25.
+  - Pendiente de τ: error de 0,03 % (−1,603 ps/GHz a 200 ps/nm).
+  - EVM compensada a +0,023 puntos de back-to-back.
+  - Límites: R ≤ V hasta 770 ps/nm, pero el NRMSE pasa 1e-2 a 575 ps/nm.
+  - Radix: idénticos en flotante (1,7e-15 del RMS). En fijo, 67,2 / 66,8 / 67,2 dB con RMS 0,20.
+- **Criterios que fallan (se muestran, no se ajustan):**
+  - en (128, 32), τ 3,59 %, en el roll-off de 30 a 33 GHz (0,67 % con |f| ≤ 30 GHz);
+  - en (128, 32), ensanchamiento +5,63 % en la peor posición (+0,34 % en promedio).
+- **Equivalencia con los cuatro criterios:** solo (256, 128) y (384, 192). (64, 16) además falla en EVM (+0,35 puntos).
+- **Sin decisión nueva:** el estudio no cambia la decisión 38. Si el equipo quiere cumplir también τ en el roll-off y el ancho en la peor posición, la menor configuración que lo logra es (256, 128).
+- **Salidas:** `studies/isi_cd/resultados/10_configuracion_decidida/` (T-E20a a T-E20g, G-E20a a G-E20e, `informe.html`). Tests: `studies/isi_cd/tests/test_e20_utils10.py`.
+- **Listo cuando:** el notebook 10 corre, las tablas de conclusión y de límites están, y el pytest completo pasa.
+
 **D3.2e · Entorno reproducible para los notebooks en las dos máquinas** (decisión 41; `env/` del golden; kernel de los notebooks; sin archivos compartidos)
 - **Causa de los errores al cambiar de máquina:** los notebooks pedían el kernel `python3`. Fuera del `.venv` (VS Code, un Jupyter del sistema) eso es el Python del sistema, sin numpy ni `emulador`, y en Ubuntu 24.04 `pip install` ahí está bloqueado ("externally-managed-environment"): las librerías "no se instalan".
 - **Cambio:** `env/requirements-lock.txt` (107 paquetes con versión exacta, de `pip freeze --exclude-editable` en la lenovo; mismas versiones que la asus según CLAUDE.md), `env/setup_env.sh` (idempotente: `.venv`, lock, paquetes propios editables, kernel `emulador-golden`, nbstripout, verificación), `env/check_env.py` y `env/README.md`. Kernel `emulador-golden` en los notebooks 00 a 04, 08 y 09 (nbstripout conserva el `kernelspec`).
@@ -1094,7 +1119,7 @@ Cada casilla es una tarea atómica: un commit y un push (ver §3.0). Se marca en
 - [x] D3.0c · ISI: modo hardware a 1,2 sps (perfiles diseñados desde B; bloque por defecto a 60 GBd y 1,2 sps) y peso fuera de banda opcional en exploración
 - [x] D3.1x · Desempate determinista del criterio (e): en un empate (gaussiano con K par) gana la primera posición; mismos taps en las dos máquinas
 - [x] D3.2a · Orden del repositorio: golden en flotante, modelo bit a bit (`emulador-fixed`), estudios (`studies/isi_cd/`) y decisiones anteriores (`archive/isi_cd/`, con `INDICE.md`); notebooks 00, 02, 03 y 04 actualizados; guía de lectura en el 09; decisiones 14 (confirmada), 39 y 40
-- [ ] D3.2b · E20: ¿la CD emulada es la misma al cambiar (L, V) y el radix?
+- [x] D3.2b · E20: ¿la CD emulada es la misma al cambiar (L, V) y el radix? (notebook 10; criterios estrictos: equivalentes solo (256, 128) y (384, 192); (128, 32) falla τ en el roll-off y ancho en la peor posición)
 - [ ] D3.2c · E21: desglose de recursos de la configuración decidida
 - [ ] D3.2d · Especificación de la arquitectura vigente (reemplaza la archivada)
 - [x] D3.2e · Entorno reproducible para los notebooks: versiones exactas (`env/requirements-lock.txt`), `env/setup_env.sh`, `env/check_env.py` y kernel `emulador-golden` en los notebooks (falta correr `setup_env.sh` en la asus)
