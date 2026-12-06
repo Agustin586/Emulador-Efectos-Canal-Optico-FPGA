@@ -1,7 +1,7 @@
 """ISI del golden contra los notebooks 08 y 09 (D3.0b): criterio (e), error con K = 12 y punto fijo.
 
 Compara el núcleo con el diseño (e) de los notebooks 08 y 09 (``utils_08``, ``utils_09``)
-sobre la señal común del 08 (72 GS/s, 1,2 sps, RMS 0,25), y verifica el punto fijo de
+sobre la señal común del 08 (72 GS/s, 1,2 sps; RMS 0,20 desde D3.3, decisión 42), y verifica el punto fijo de
 hardware (h real, acumulador con 2 bits enteros). Las utilidades de los notebooks no son
 parte de ningún paquete: se importan desde ``studies/isi_cd/notebooks/`` (si faltan, esos
 tests se saltean). Venía de ``emulador-golden/tests/test_isi_d30b.py`` (separado en D3.2a).
@@ -84,7 +84,7 @@ def test_fir_error_K12_is_the_proposal(nb):
 # Punto 6: punto fijo de hardware con acumulador de 2 bits enteros
 # --------------------------------------------------------------------------
 @pytest.mark.parametrize("kind, m, B", CASES)
-@pytest.mark.parametrize("rms", [0.20, 0.25])
+@pytest.mark.parametrize("rms", [0.20, pytest.param(0.25, id="rms0.25-explicito")])  # 0,20 por defecto (decisión 42); 0,25, caso explícito
 def test_fixed_hw_no_saturation_and_sqnr(nb, kind, m, B, rms):
     """Q1.15 de entrada y salida, h <18, 1>, acumulador <34, 2>: sin saturaciones y SQNR ≥ 60 dB
     (decisión 27) contra el FIR flotante con la misma entrada. Medido: 87,3 a 89,7 dB; pico del

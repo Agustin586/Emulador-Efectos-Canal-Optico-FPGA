@@ -140,7 +140,7 @@ def ref(x: np.ndarray, cd: Cd, inverse: bool = False) -> np.ndarray:
 
 
 def pols() -> np.ndarray:
-    """X e Y de la señal común del 08 (DP-16QAM, 72 GS/s, RMS 0,25 por canal real)."""
+    """X e Y de la señal común del 08 (DP-16QAM, 72 GS/s, RMS ``utils_08.RMS_TARGET`` = 0,20 por canal real, decisión 42)."""
     ch = u8.common_signal()["channels"]
     return np.stack([ch[0] + 1j * ch[1], ch[2] + 1j * ch[3]])
 

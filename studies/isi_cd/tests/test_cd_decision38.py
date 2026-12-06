@@ -33,12 +33,13 @@ ud = pytest.importorskip("utils_09d")
 
 ESC = Scenario(Rs=60e9, sps=Fraction(6, 5))  # 72 GS/s, el escenario del notebook 09
 CASES = [(0, 0.0), (10, 0.0), (100, 0.0), (200, 0.0), (200, 0.057)]  # (CD acumulada [ps/nm], S)
+RMS = 0.20  # nivel común por canal real (decisión 42, D3.3)
 
 
 def _pol(seed):
-    """Una polarización DP-16QAM a 1,2 sps con RMS 0,25 por canal real (la escala del notebook 09)."""
+    """Una polarización DP-16QAM a 1,2 sps con RMS 0,20 por canal real (nivel común, decisión 42; antes 0,25)."""
     x = comm_signal(ESC, mod="qam16", n_symbols=3000, seed=seed).samples
-    return x * 0.25 / np.sqrt(np.mean(x.real**2 + x.imag**2) / 2)
+    return x * RMS / np.sqrt(np.mean(x.real**2 + x.imag**2) / 2)
 
 
 def _block(cd_ps_nm, S_ps):

@@ -1,7 +1,7 @@
 {
   "notebook": "10_configuracion_decidida_cd_isi.ipynb",
   "paso": "D3.2b (E20) y D3.2c (E21)",
-  "fecha_utc": "2026-12-06 17:49",
+  "fecha_utc": "2026-12-06 18:05",
   "maquina": "wanda-IdeaPad-5-15ALC05",
   "python": "3.12.3",
   "numpy": "2.5.3",
@@ -57,14 +57,14 @@
   },
   "tiempos_s": {
     "señal y referencias": 0.4,
-    "E20.1": 5.0,
-    "E20.2": 7.2,
-    "E20.3": 23.0,
+    "E20.1": 5.1,
+    "E20.2": 5.3,
+    "E20.3": 22.6,
     "E20.4": 8.8,
-    "E20.5": 18.6,
+    "E20.5": 16.9,
     "E20.6": 1.0,
-    "E20.7": 5.2,
+    "E20.7": 5.1,
     "E21 calibración": 0.0,
-    "total": 79.9
+    "total": 75.7
   }
 }

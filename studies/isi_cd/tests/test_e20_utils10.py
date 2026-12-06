@@ -122,3 +122,17 @@ def test_golden_fixed_aligned_full_length_and_no_saturation_at_rms020():
     assert y.size == x.size and np.array_equal(y, y2)
     assert sum(sat.values()) == 0 and ns2 == 0
     assert u.ub.sqnr_db(y, blk.process(xq)) >= 60
+
+
+def test_decision42_rms020_vs_peak095():
+    """Decisión 42 (D3.3): con la señal común, RMS 0,20 no satura la salida de la CD a 200 ps/nm;
+    escalar a pico 0,95 por componente (decisión 34) da RMS 0,340 y la salida pasa el fondo de escala."""
+    X = u.pols()
+    comp = lambda z: np.concatenate([z.real.ravel(), z.imag.ravel()])
+    blk = u.golden_block(u.cd_nominal(200))
+    x20 = u.scaled(X, 0.20)
+    assert np.abs(comp(x20)).max() == pytest.approx(0.558, abs=1e-3)
+    assert np.abs(comp(np.stack([blk.process(p) for p in x20]))).max() == pytest.approx(0.856, abs=1e-3)
+    x95 = X * 0.95 / np.abs(comp(X)).max()
+    assert np.sqrt(np.mean(comp(x95) ** 2)) == pytest.approx(0.340, abs=1e-3)
+    assert np.abs(comp(np.stack([blk.process(p) for p in x95]))).max() == pytest.approx(1.457, abs=1e-3)
