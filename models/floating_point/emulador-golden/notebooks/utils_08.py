@@ -302,11 +302,14 @@ def h_reference(kind: str, m: int | None, B_rel: float) -> np.ndarray:
     return analog(kind, B, FS, m, K=L_REF, d=D_REF, L=L_REF)
 
 
+TIE_TOL = 1e-12  # desempate determinista (D3.1x), igual que emulador.isi.profiles.E_TIE_TOL
+
+
 def best_window(h: np.ndarray, K: int) -> tuple[int, float]:
     """Posición o de K coeficientes contiguos con más energía y fracción capturada."""
     e = np.r_[0.0, np.cumsum(np.abs(h) ** 2)]
     w = e[K:] - e[:-K]
-    o = int(np.argmax(w))
+    o = int(np.flatnonzero(w / e[-1] >= (w / e[-1]).max() - TIE_TOL)[0])  # empate: la primera (D3.1x)
     return o, float(w[o] / e[-1])
 
 
@@ -360,17 +363,16 @@ class LagGram:
 
 def best_ls(G, c, E, K):
     """Mejor posición de K coeficientes por mínimos cuadrados: (start, h, error relativo)."""
-    best = None
+    cands = []
     for s in range(0, G.shape[0] - K + 1):
         sl = slice(s, s + K)
         try:
             h = scipy.linalg.solve(G[sl, sl], c[sl], assume_a="pos")
         except (np.linalg.LinAlgError, scipy.linalg.LinAlgWarning):
             h = np.linalg.lstsq(G[sl, sl], c[sl], rcond=None)[0]
-        err = (E - c[sl] @ h) / E
-        if best is None or err < best[2]:
-            best = (s, h, err)
-    return best
+        cands.append((s, h, (E - c[sl] @ h) / E))
+    errs = np.array([c_[2] for c_ in cands])
+    return cands[int(np.flatnonzero(errs <= errs.min() + TIE_TOL)[0])]  # menor error; empate: la primera (D3.1x)
 
 
 def rc_weight(f: np.ndarray) -> np.ndarray:

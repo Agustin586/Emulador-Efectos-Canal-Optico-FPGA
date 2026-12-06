@@ -930,6 +930,13 @@ jupyter nbconvert --to notebook --execute --inplace notebooks/02_isi_generica.ip
 - **Pendiente (notebooks, no se corrieron ni se modificaron):** `02_isi_generica` y `05_cuantizacion` (ver D3.0b): además de `mode="explore"`, ahora dependen de los valores por defecto viejos del bloque (32 GBd, 2 sps), así que hay que pasarles `Rs=32e9, sps=2` explícitos.
 - **Listo cuando:** pytest completo pasa.
 
+**D3.1x · Desempate determinista del criterio (e)** (`isi/profiles.py`, `notebooks/utils_08.py`; test nuevo `tests/test_isi_d31x.py`; sin archivos compartidos)
+- **Problema:** en la lenovo fallaban `test_isi.py::test_block_gaussian_scales_with_Rs` y `test_chromatic_dispersion.py::test_from_scenario` (755 passed, 2 failed). El gaussiano es simétrico y, con K = 12 par, hay **dos empates exactos**: la ventana de 64 coeficientes de más energía (posiciones 4064 y 4065) y la posición de los K taps (start 25 y 26, error relativo 2,796986·10⁻⁷ en las dos, diferencia ~2·10⁻¹⁸). `argmax` y `err < best` los desempataban con el ruido numérico (cambia con R<sub>s</sub> y con la BLAS de cada máquina) y h salía invertido en el tiempo (diferencia 0,84).
+- **Cambio:** en un empate gana siempre **la primera posición**: valores a menos de `E_TIE_TOL` = 1e-12 (fracción de la energía) se consideran iguales (`profiles._first_max`; mismo criterio en `utils_08.best_window` y `best_ls`, así el núcleo y los notebooks siguen dando los mismos coeficientes). Fuera de los empates no cambia nada (Bessel y Butterworth no son simétricos).
+- **Efecto en resultados guardados:** con el gaussiano, los taps de los notebooks 08 y 09 pueden quedar espejados respecto de los CSV guardados; los errores son los mismos (el espejo es igual de bueno). Se regeneran cuando se vuelvan a correr.
+- **Tests:** 10 nuevos (`test_isi_d31x.py`: desempate, mismos taps y misma posición para 32 a 200 GBd). Resultado: 767 passed, 37 skipped.
+- **Listo cuando:** pytest completo pasa en las dos máquinas.
+
 ## 4. Checklist
 
 Cada casilla es una tarea atómica: un commit y un push (ver §3.0). Se marca en el mismo commit que la completa.
@@ -1009,6 +1016,7 @@ Cada casilla es una tarea atómica: un commit y un push (ver §3.0). Se marca en
 - [x] D3.0 · Decisión 38 (equipo, 05/12/2026): interfaz de 12 por ciclo, (128, 32) con FFT de 16 carriles, reloj de 184,32 MHz; núcleo de la CD en flotante y bit a bit con (128, 32) y (17, 12) por defecto, test contra el notebook 09; revisión de la ISI (sin cambios)
 - [x] D3.0b · ISI del golden a la propuesta: 4 FIR reales, K = 12, criterio (e), B de 0,3 a 0,5·R<sub>s</sub>; punto fijo con h real y acumulador de 2 bits enteros
 - [x] D3.0c · ISI: modo hardware a 1,2 sps (perfiles diseñados desde B; bloque por defecto a 60 GBd y 1,2 sps) y peso fuera de banda opcional en exploración
+- [x] D3.1x · Desempate determinista del criterio (e): en un empate (gaussiano con K par) gana la primera posición; mismos taps en las dos máquinas
 
 **Por hacer** (P decidido en la 38; RMS común y carga de parámetros siguen pendientes del equipo)
 - [ ] a · Pasar las decisiones 35 y 36 al núcleo del golden en flotante: `cd_overlap_save` y `cd_fft.py` con V = L/4, (L, V) = (128, 32) y validación de CD efectiva \|D\|·z·(λ/1550 nm)² ≤ 200 ps/nm. **(L, V) = (128, 32) y V = L/4: hechos en D3.0; falta la validación de la CD efectiva.**

@@ -42,6 +42,18 @@ E_L_REF = 8192  # largo del prototipo sin truncar y de la grilla de frecuencias
 E_D_REF = 2048  # pre-retardo del prototipo analógico
 E_WINDOW = 64  # ventana de más energía del prototipo: referencia de las posiciones
 E_LAGS = (-64, 128)  # posiciones candidatas del primer coeficiente, relativas a esa ventana
+E_TIE_TOL = 1e-12  # empate (D3.1x): valores a menos de esto (fracción de la energía) se consideran iguales
+
+
+def _first_max(v: np.ndarray, tol: float = E_TIE_TOL) -> int:
+    """Primer índice cuyo valor está a menos de tol del máximo (desempate determinista, D3.1x).
+
+    Con perfiles simétricos (gaussiano) y K par hay dos posiciones exactamente
+    equivalentes; ``argmax`` las desempataba con el ruido numérico (otro Rs, otra BLAS)
+    y el h salía invertido en el tiempo. Así gana siempre la primera.
+    """
+    v = np.asarray(v, dtype=float)
+    return int(np.flatnonzero(v >= v.max() - tol)[0])
 
 
 def normalize_energy(h) -> np.ndarray:
@@ -278,13 +290,14 @@ def design_e(kind: str, B: float, fs: float, Rs: float, m: int = 4, K: int = K_M
     Es el cálculo de los notebooks 08 (D1.2) y 09 (``utils_09.design_e``), sin datos:
 
     1. prototipo sin truncar h_ref (``prototype``) y posición o de su ventana de
-       ``E_WINDOW`` coeficientes con más energía;
+       ``E_WINDOW`` coeficientes con más energía (empate: la primera);
     2. respuesta a aproximar en la banda de la señal, |f| <= (1 + β)·Rs/2:
        T(f) = H_ref(f)·exp(+j2πf·o/fs), en la grilla de L puntos;
     3. para cada posición candidata s (``E_LAGS``, relativa a o), el sistema cerrado
        de K × K  G·h = c, con G[l1, l2] = Σ_f W(f) cos(2πf(l1 − l2)/fs),
        c[l] = Re Σ_f W(f) T(f) e^{+j2πfl/fs} y W = |H_RRC|²;
-    4. se elige la posición con menor error relativo pesado (E − c·h)/E.
+    4. se elige la posición con menor error relativo pesado (E − c·h)/E; en un empate
+       (a menos de ``E_TIE_TOL``, p. ej. el gaussiano con K par) gana la primera (D3.1x).
 
     El FIR resultante es y[n] = Σ_k h[k]·x[n − start − k] ≈ (h_ref * x)[n + o]: en
     hardware es el FIR causal con h (``start`` solo corre la salida). h sale tal
@@ -310,7 +323,7 @@ def design_e(kind: str, B: float, fs: float, Rs: float, m: int = 4, K: int = K_M
         raise ValueError(f"design_e: K tiene que cumplir 1 <= K <= {lags.size}: {K!r}")
     h_ref = prototype(kind, B, fs, m, L, d)
     e = np.r_[0.0, np.cumsum(np.abs(h_ref) ** 2)]
-    o = int(np.argmax(e[E_WINDOW:] - e[:-E_WINDOW]))
+    o = _first_max((e[E_WINDOW:] - e[:-E_WINDOW]) / e[-1])
     f = np.fft.fftfreq(L, 1 / fs)
     f_edge = (1 + rolloff) * Rs / 2
     band = np.abs(f) <= f_edge if eps == 0 else np.ones(L, bool)
@@ -324,17 +337,15 @@ def design_e(kind: str, B: float, fs: float, Rs: float, m: int = 4, K: int = K_M
     a = np.exp(-2j * np.pi * fb[None, :] * lags[:, None] / fs)
     c = (a.conj() @ (W * T)).real
     E = float(np.sum(W * np.abs(T) ** 2))
-    best = None
+    cands = []
     for s0 in range(lags.size - K + 1):
         sl = slice(s0, s0 + K)
         try:
             h = scipy.linalg.solve(G[sl, sl], c[sl], assume_a="pos")
         except (np.linalg.LinAlgError, scipy.linalg.LinAlgWarning):
             h = np.linalg.lstsq(G[sl, sl], c[sl], rcond=None)[0]
-        err = (E - c[sl] @ h) / E
-        if best is None or err < best[2]:
-            best = (s0, h, err)
-    s0, h, err = best
+        cands.append((s0, h, (E - c[sl] @ h) / E))
+    s0, h, err = cands[_first_max(-np.array([c_[2] for c_ in cands]))]  # menor error; empate: la primera
     return h, int(lags[s0]), float(err)
 
 
