@@ -1,0 +1,362 @@
+"""Utilidades del notebook 11_isi_frecuencia_fusion_cd (tarea D3.1).
+
+ISI aplicada en frecuencia, dentro del overlap-save (H̄ = H_CD · H_ISI), contra el FIR
+en el tiempo de la propuesta (bloque ``ISI`` en modo hardware). Solo punto flotante.
+
+NO es parte del núcleo ni lo modifica. Usa del golden: ``ChromaticDispersion`` (128, 32),
+``ISI`` (modo hardware y exploración), ``cd_hbar``, ``cd_overlap_save``, ``cd_reference``
+y ``prototype`` (perfil sin truncar del criterio (e)); de ``utils_10``: la señal común,
+las configuraciones (L, V) de E20, las esquinas de E12, el pulso RRC y el ancho RMS.
+
+Convención de alineación (la misma para todas las configuraciones):
+  - el perfil sin truncar h_ref (8192 coeficientes, ``prototype``) se adelanta ``sh``
+    muestras, de modo que su energía quede centrada en el lag 0; ``sh = o + c``, con o la
+    ventana de 64 coeficientes de más energía (criterio (e)) y c el corrimiento dentro de
+    ella que deja más energía en |lag| ≤ V/2 = 16;
+  - referencia de la ISI: (h_ref * x)[n + sh] (``isi_ref``, por FFT de toda la señal);
+  - T: el FIR del bloque, ``process_hw`` (causal), corrido c − start muestras (``isi_T``);
+  - F: overlap-save con H̄[k] = H_ISI(f_k)·e^(−j2πk(V/2)/L), H_ISI = DTFT de h_ref adelantado
+    ``sh`` (``H_isi``), alineado quitando V/2 (``os_apply``).
+"""
+from __future__ import annotations
+
+import csv
+import json
+from dataclasses import dataclass
+from pathlib import Path
+
+import numpy as np
+from scipy.signal import fftconvolve
+
+import utils_10 as u
+from emulador.blocks import ISI
+from emulador.cd import cd_hbar, cd_overlap_save
+from emulador.isi.profiles import E_WINDOW, _first_max, prototype
+from emulador.metrics import nrmse
+
+FS, RS, BAND = u.FS, u.RS, u.BAND
+OUT = Path(__file__).resolve().parents[1] / "resultados" / "11_isi_frecuencia_fusion_cd"
+L0, V0 = 128, 32  # configuración decidida (decisión 38)
+PROFILES = ("gaussian", "bessel", "butter")
+NAMES = {"gaussian": "gaussiano", "bessel": "Bessel", "butter": "Butterworth"}
+B_RELS = (0.3, 0.4, 0.5)
+CD_LIST = (0, 50, 100, 200)  # ps/nm
+TOL = 1e-2  # decisión 27
+EVM_PTS = 0.1  # decisión 43
+EDGE = 1024  # muestras que se descartan por borde en el NRMSE
+FIR_ERR_08 = 7.13e-3  # peor NRMSE del FIR con K = 12 (Bessel, B = 0,5; test_isi_d30b_notebooks)
+
+
+# --------------------------------------------------------------------------
+# Perfil de ISI: referencia, FIR (T) y respuesta en frecuencia (F)
+# --------------------------------------------------------------------------
+@dataclass
+class Isi:
+    """Un perfil de ISI con su referencia sin truncar y su alineación.
+
+    - kind, B_rel, m: perfil, ancho de banda relativo a Rs y orden.
+    - h_ref: perfil sin truncar (8192, energía unitaria); sh: adelanto que lo centra.
+    - t0: índice de h_ref donde cae el primer coeficiente del FIR del bloque (o + start con
+      el criterio (e)); blk: bloque ``ISI`` (None si no hay FIR).
+    """
+
+    kind: str
+    B_rel: float
+    m: int
+    h_ref: np.ndarray
+    sh: int
+    t0: int
+    blk: ISI | None
+    name: str
+
+    @property
+    def c(self) -> int:
+        """Centro del FIR respecto de su primer coeficiente (sh − t0)."""
+        return self.sh - self.t0
+
+
+def center_of(h_ref: np.ndarray, V: int = V0) -> int:
+    """Adelanto sh que deja la mayor energía de h_ref en |lag| ≤ V/2, buscado en la ventana de 64 de más energía
+    (criterio (e)); si varias posiciones empatan (una respuesta más corta que V), la del medio."""
+    e = np.r_[0.0, np.cumsum(np.abs(h_ref) ** 2)]
+    o = _first_max((e[E_WINDOW:] - e[:-E_WINDOW]) / e[-1])
+    half = V // 2
+    lo = max(o, half)
+    win = np.array([e[min(s + half + 1, h_ref.size)] - e[s - half] for s in range(lo, o + E_WINDOW)]) / e[-1]
+    best = np.flatnonzero(win >= win.max() - 1e-12)  # empate (respuesta más corta que V): el medio
+    return lo + int(best[best.size // 2])
+
+
+def make_isi(kind: str, B_rel: float, m: int = 4, mode: str = "hardware", K: int | None = None, V: int = V0) -> Isi:
+    """Perfil (e) del golden: prototipo sin truncar, alineación y bloque ``ISI``."""
+    h_ref = prototype(kind, B_rel * RS, FS, m)
+    e = np.r_[0.0, np.cumsum(np.abs(h_ref) ** 2)]
+    o = _first_max((e[E_WINDOW:] - e[:-E_WINDOW]) / e[-1])
+    kw = {} if K is None else {"K": K}
+    blk = ISI(profile=kind, B_rel=B_rel, order=m, mode=mode, **kw)
+    name = f"{NAMES[kind]}{'' if kind == 'gaussian' else f' m = {m}'}, B = {B_rel:g}·Rs"
+    return Isi(kind, B_rel, m, h_ref, center_of(h_ref, V), o + blk.start, blk, name)
+
+
+N_REF = 8192  # largo del perfil sin truncar (``E_L_REF``)
+
+
+def make_echo(echoes, K: int = 32) -> Isi:
+    """Perfil de ecos con amplitudes complejas: la referencia es la misma h (finita, exacta).
+
+    El FIR es el del bloque en exploración (h complejo); en modo hardware ``ISI`` lo rechaza.
+    """
+    blk = ISI(profile="echo", echoes=tuple(echoes), K=K, mode="explore")
+    h_ref = np.zeros(N_REF, complex)
+    t0 = N_REF // 2
+    h_ref[t0 : t0 + blk.h.size] = blk.h
+    return Isi("echo", float("nan"), 0, h_ref, center_of(h_ref), t0, blk, "eco complejo")
+
+
+def make_measured(H, name: str, K: int = 32) -> Isi:
+    """Perfil "medido" H(f) (función en Hz): referencia = IFFT de H en 8192 puntos, centrada; FIR de K del bloque."""
+    f = np.fft.fftfreq(N_REF, 1 / FS)
+    h_ref = np.fft.fftshift(np.fft.ifft(np.asarray(H(f), complex)))
+    h_ref = h_ref / np.sqrt(np.sum(np.abs(h_ref) ** 2))
+    blk = ISI(profile="measured", H_measured=H, K=K, mode="explore")
+    return Isi("measured", float("nan"), 0, h_ref, center_of(h_ref), N_REF // 2 - K // 2, blk, name)
+
+
+def isi_ref(x: np.ndarray, p: Isi) -> np.ndarray:
+    """Referencia: perfil sin truncar por FFT de toda la señal, alineado (adelanto ``sh``)."""
+    x = np.asarray(x, complex)
+    n = x.shape[-1]
+    y = fftconvolve(x, p.h_ref[(None,) * (x.ndim - 1)], axes=-1)
+    return y[..., p.sh : p.sh + n]
+
+
+def isi_T(x: np.ndarray, p: Isi) -> np.ndarray:
+    """T: el FIR del bloque (``process_hw``, causal como el hardware), alineado con ``isi_ref``."""
+    x = np.asarray(x, complex)
+    n = x.shape[-1]
+    off = p.sh - p.t0  # y_T[n] = z[n + off], z = FIR causal
+    a, b = max(0, -off), max(0, off)
+    xp = np.pad(x, [(0, 0)] * (x.ndim - 1) + [(a, b)])
+    return p.blk.process_hw(xp)[..., off + a : off + a + n]
+
+
+def H_isi(p: Isi, f: np.ndarray) -> np.ndarray:
+    """H_ISI(f): DTFT del perfil sin truncar adelantado ``sh`` (respuesta exacta del perfil)."""
+    n = np.arange(p.h_ref.size) - p.sh
+    return np.exp(-2j * np.pi * np.outer(f, n) / FS) @ p.h_ref
+
+
+def H_isi_T(p: Isi, f: np.ndarray) -> np.ndarray:
+    """Respuesta en frecuencia del FIR T con la misma alineación."""
+    blk, t0 = p.blk, p.t0
+    lags = np.arange(blk.h.size) + t0 - p.sh
+    return np.exp(-2j * np.pi * np.outer(f, lags) / FS) @ blk.h
+
+
+# --------------------------------------------------------------------------
+# Overlap-save: H̄ de la CD, de la ISI y fusionado
+# --------------------------------------------------------------------------
+def delay_hbar(L: int, V: int) -> np.ndarray:
+    """H̄ del retardo puro V/2 (sin CD ni ISI): e^(−j2πk(V/2)/L)."""
+    k = np.fft.fftfreq(L) * L
+    return np.exp(-2j * np.pi * k * (V / 2) / L)
+
+
+def hbar_cd(L: int, V: int, cd) -> np.ndarray:
+    """H̄ de la CD (``cd_hbar`` del golden); con (128, 32) es el ``Hbar`` de ``ChromaticDispersion``."""
+    if cd is None:
+        return delay_hbar(L, V)
+    D, lam, z, S = cd.si()
+    return cd_hbar(L - V, FS, D, lam, z, S, V=V)
+
+
+def hbar_isi(L: int, p: Isi | None) -> np.ndarray:
+    """H_ISI en la grilla de L puntos (orden de ``np.fft``); 1 si no hay ISI."""
+    if p is None:
+        return np.ones(L, complex)
+    return H_isi(p, np.fft.fftfreq(L, 1 / FS))
+
+
+def hbar_fused(L: int, V: int, cd, p: Isi | None) -> np.ndarray:
+    """H̄ = H_CD · H_ISI · e^(−j2πk(V/2)/L): la fusión (cd = None o p = None, el bypass de cada uno)."""
+    return hbar_cd(L, V, cd) * hbar_isi(L, p)
+
+
+def os_raw(x: np.ndarray, Hb: np.ndarray, V: int) -> np.ndarray:
+    """Overlap-save del golden (``cd_overlap_save``) sin alinear: la salida sale V/2 muestras tarde."""
+    return cd_overlap_save(x, Hb, V)
+
+
+def os_apply(x: np.ndarray, Hb: np.ndarray, V: int) -> np.ndarray:
+    """Overlap-save alineado: agrega V/2 ceros (como ``ChromaticDispersion.process``) y quita el retardo V/2."""
+    x = np.asarray(x, complex)
+    n = x.shape[-1]
+    xp = np.pad(x, [(0, 0)] * (x.ndim - 1) + [(0, V // 2)])
+    return cd_overlap_save(xp, Hb, V)[..., V // 2 : V // 2 + n]
+
+
+def isi_F(x: np.ndarray, p: Isi, L: int = L0, V: int = V0) -> np.ndarray:
+    """F: ISI en frecuencia, overlap-save con H̄ = H_ISI (CD = 0)."""
+    return os_apply(x, hbar_fused(L, V, None, p), V)
+
+
+def fused(x: np.ndarray, p: Isi | None, cd, L: int = L0, V: int = V0) -> np.ndarray:
+    """F+CD: overlap-save con H̄ = H_CD · H_ISI."""
+    return os_apply(x, hbar_fused(L, V, cd, p), V)
+
+
+def ref_cd_isi(x: np.ndarray, p: Isi | None, cd) -> np.ndarray:
+    """Referencia de la cascada: perfil sin truncar y CD ideal, los dos por FFT de toda la señal."""
+    y = x if p is None else isi_ref(x, p)
+    return y if cd is None else u.ref(y, cd)
+
+
+def err(y: np.ndarray, r: np.ndarray) -> float:
+    """NRMSE sin ``EDGE`` muestras por borde; la peor de las polarizaciones si hay más de una."""
+    y, r = np.atleast_2d(y), np.atleast_2d(r)
+    sl = slice(EDGE, -EDGE)
+    return max(float(nrmse(a[sl], b[sl])) for a, b in zip(y, r))
+
+
+def peak(y: np.ndarray) -> float:
+    """Pico por componente (I y Q por separado)."""
+    return float(max(np.abs(np.real(y)).max(), np.abs(np.imag(y)).max()))
+
+
+def margin_db(pk: float, top: float = 0.95) -> float:
+    return float(20 * np.log10(top / pk))
+
+
+# --------------------------------------------------------------------------
+# Respuesta efectiva del overlap-save con un H̄ cualquiera (como utils_10.h_eff)
+# --------------------------------------------------------------------------
+def h_eff_hbar(Hb: np.ndarray, V: int, f: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """Parte invariante del overlap-save alineado con H̄ dado, y dH/dω (``utils_10.h_eff`` generalizado)."""
+    L = Hb.size
+    hb = np.fft.ifft(Hb)
+    M = L - V
+    k = np.arange(V - L + 1, L)
+    w = (np.minimum(L - 1, k + L - 1) - np.maximum(V, k) + 1) / M
+    lag = (k - V // 2) / FS
+    E = np.exp(-2j * np.pi * np.outer(f, lag))
+    a = w * hb[k % L]
+    return E @ a, E @ (a * (-1j * lag))
+
+
+def H_ref_deriv(p: Isi | None, cd, f: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """H y dH/dω de la referencia (perfil sin truncar × CD ideal)."""
+    H, dH = np.ones(f.size, complex), np.zeros(f.size, complex)
+    if p is not None:
+        n = (np.arange(p.h_ref.size) - p.sh) / FS
+        E = np.exp(-2j * np.pi * np.outer(f, n))
+        H, dH = E @ p.h_ref, E @ (p.h_ref * (-1j * n))
+    if cd is not None:
+        Hc = u.H_cd(f, cd)
+        tc = u.tau_th(f, cd)
+        # d(Hc)/dω = −j·τ·Hc
+        dH = dH * Hc + H * (-1j * tc * Hc)
+        H = H * Hc
+    return H, dH
+
+
+def slope_ps_GHz(H: np.ndarray, dH: np.ndarray, f: np.ndarray) -> float:
+    return float(np.polyfit(f, u.tau_of(H, dH), 1)[0] * 1e12 * 1e9)
+
+
+def slope_err_pct(p: Isi | None, cd, L: int = L0, V: int = V0, nf: int = 2001) -> tuple[float, float, float]:
+    """(pendiente de τ de la fusión, de la referencia, error %) en |f| ≤ (1 + β)·Rs/2."""
+    f = np.linspace(-BAND, BAND, nf)
+    se = slope_ps_GHz(*h_eff_hbar(hbar_fused(L, V, cd, p), V, f), f)
+    sr = slope_ps_GHz(*H_ref_deriv(p, cd, f), f)
+    return se, sr, 100 * (se / sr - 1)
+
+
+def pulse_width_err(p: Isi | None, cd, L: int = L0, V: int = V0) -> dict:
+    """Ancho RMS de un pulso aislado a la salida de la fusión contra la referencia, en las L − V posiciones."""
+    N = u.N_PULSE
+    M = L - V
+    Hr = np.fft.fft(np.roll(np.pad(p.h_ref, (0, N - p.h_ref.size)), -p.sh)) if p is not None else np.ones(N)
+    Hb = hbar_fused(L, V, cd, p)
+    errs, s_ref = [], None
+    for n0 in N // 2 + np.arange(M):
+        x = u.rrc_pulse(int(n0))
+        r = np.fft.ifft(np.fft.fft(x) * Hr)
+        if cd is not None:
+            r = u.ref(r, cd)
+        s_ref = u.width(r)
+        errs.append(100 * (u.width(os_apply(x, Hb, V)) / s_ref - 1))
+    errs = np.array(errs)
+    return {"sigma_ref_ps": s_ref * 1e12, "err_medio_pct": float(errs.mean()),
+            "err_peor_pct": float(errs[np.argmax(np.abs(errs))])}
+
+
+# --------------------------------------------------------------------------
+# Efecto en el receptor: EVM, constelación y ojo
+# --------------------------------------------------------------------------
+SPS_EYE = 4  # el ojo se dibuja a 4 sps: 1,2 · 10/3
+
+
+def evm(sig, y: np.ndarray, cd=None) -> float:
+    """EVM (%) con ``recover`` del golden; con ``cd``, después de compensar con la CD inversa ideal."""
+    from emulador.rx import recover
+
+    z = y if cd is None else u.ref(y, cd, inverse=True)
+    return 100 * recover(z, sig).evm
+
+
+def rx_symbols(sig, y: np.ndarray, cd=None) -> np.ndarray:
+    """Símbolos recibidos (ganancia compleja óptima), para la constelación."""
+    from emulador.rx import recover
+
+    z = y if cd is None else u.ref(y, cd, inverse=True)
+    return recover(z, sig).symbols
+
+
+def eye_4sps(y: np.ndarray, span: int = 64) -> tuple[np.ndarray, int]:
+    """Señal a 4 sps (``resample_poly`` ×10/3) después del filtro adaptado, y la fase de muestreo (0 … 3).
+
+    La fase es la de mayor potencia media en los instantes de símbolo (el ojo más abierto).
+    """
+    from scipy.signal import resample_poly
+
+    from emulador.common import rrc_taps
+
+    z = resample_poly(np.asarray(y), 10, 3)
+    z = np.convolve(z, rrc_taps(u.ROLLOFF, span, SPS_EYE), mode="same")
+    z = z / np.sqrt(np.mean(np.abs(z) ** 2))
+    inner = z[span * SPS_EYE : -span * SPS_EYE]
+    ph = int(np.argmax([np.mean(np.abs(inner[k::SPS_EYE]) ** 2) for k in range(SPS_EYE)]))
+    return z, (ph + span * SPS_EYE) % SPS_EYE
+
+
+# --------------------------------------------------------------------------
+# Salidas
+# --------------------------------------------------------------------------
+def save_fig(fig, name: str) -> None:
+    (OUT / "fig").mkdir(parents=True, exist_ok=True)
+    fig.savefig(OUT / "fig" / f"{name}.png", dpi=150, bbox_inches="tight")
+    fig.savefig(OUT / "fig" / f"{name}.svg", bbox_inches="tight", metadata={"Date": None})
+
+
+def save_csv(rows: list[dict], name: str) -> Path:
+    (OUT / "csv").mkdir(parents=True, exist_ok=True)
+    path = OUT / "csv" / f"{name}.csv"
+    keys = list(dict.fromkeys(k for r in rows for k in r))
+    with open(path, "w", newline="") as fh:
+        w = csv.DictWriter(fh, fieldnames=keys)
+        w.writeheader()
+        w.writerows(rows)
+    return path
+
+
+def save_meta(meta: dict) -> None:
+    OUT.mkdir(parents=True, exist_ok=True)
+    (OUT / "meta.json").write_text(json.dumps(meta, indent=2, ensure_ascii=False, default=float))
+
+
+def read_csv(path: Path) -> list[dict]:
+    with open(path, newline="") as fh:
+        return list(csv.DictReader(fh))
+
+
+md_table = u.md_table
