@@ -20,7 +20,10 @@ def _block(kind, B, **kw):
 
 
 def test_fixed_hw_two_products_equal_complex_fir():
-    """Con h real, los 2 productos por coeficiente dan los mismos enteros que el FIR complejo de C3.1."""
+    """Con h real, los 2 productos por coeficiente dan los mismos enteros que el FIR complejo de C3.1.
+
+    El recorte a ±0,95 acota el estímulo a escala casi completa para estresar la aritmética;
+    no es el nivel de la interfaz común (decisión 42; decisión 34 como regla de margen, D3.4)."""
     rng = np.random.default_rng(0)
     x = quantize(0.25 * (rng.standard_normal(3000) + 1j * rng.standard_normal(3000)) / np.sqrt(2), 16, 1)
     x = np.clip(x.real, -0.95, 0.95) + 1j * np.clip(x.imag, -0.95, 0.95)

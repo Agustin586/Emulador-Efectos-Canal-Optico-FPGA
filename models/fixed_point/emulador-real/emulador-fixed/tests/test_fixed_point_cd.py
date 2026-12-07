@@ -32,6 +32,10 @@ POW2 = [2**k for k in range(2, 13)]  # L = 4 ... 4096
 
 
 def _noise(shape, seed=0, peak=0.95):
+    """Estímulo sintético (ruido gaussiano complejo) a escala casi completa (pico 0,95 por componente) para estresar
+    la aritmética bit a bit. No es el nivel de la interfaz común (RMS 0,20 por componente,
+    decisión 42): desde D3.4 la decisión 34 es una regla de margen (pico ≤ 0,95 a la salida
+    de cada bloque con RMS 0,20 a la entrada), no una regla de escala de la entrada."""
     rng = np.random.default_rng(seed)
     x = rng.standard_normal(shape) + 1j * rng.standard_normal(shape)
     return x * peak / np.max(np.abs(np.r_[x.real.ravel(), x.imag.ravel()]))

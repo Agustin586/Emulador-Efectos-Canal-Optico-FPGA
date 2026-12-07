@@ -8,6 +8,7 @@ Cruces del núcleo contra los modelos de los notebooks de estudio. Importan las 
 | `test_isi_d30b_notebooks.py` | El criterio (e) del núcleo da los mismos coeficientes que `utils_09.design_e`; peor NRMSE con K = 12 (7,13·10⁻³); punto fijo de hardware sin saturaciones y SQNR ≥ 60 dB |
 | `test_e20_utils10.py` | Funciones de E20 (`utils_10`): la respuesta efectiva exacta es el promedio de las respuestas al impulso por posición; identidad con CD 0; mismo overlap-save que `utils_09`; pendiente de τ; radix idénticos en flotante; límite R ≤ V igual a `cd_os_check`; E20.7: `ChromaticDispersion` da la misma salida y su réplica bit a bit con RMS 0,20 no satura a 200 ps/nm; decisión 42 (RMS 0,20 contra pico 0,95); D3.2g: criterios de la decisión 43 en (128, 32) a 200 ps/nm |
 | `test_os_common_d32h.py` | D3.2h: `utils_09.os_apply`, `utils_09.os_hbar` y `utils_10.hbar` son `cd_overlap_save` y `cd_hbar` del golden, bit a bit, en las 7 (L, V) de E20 |
+| `test_d34_peak_margin.py` | D3.4: regla de margen de la decisión 34 con la señal común a RMS 0,20: pico por componente ≤ 0,95 a la salida de la CD (128, 32), de la ISI en modo hardware y de la cascada en los dos órdenes; peor caso 0,9345 |
 | `test_e21_utils10.py` | Desglose de E21: la CD (128, 32) suma 492 DSP / 28 251 LUT / 50 758 FF y la ISI 216 DSP / 18 519 LUT / 23 173 FF (los totales de E16); cantidades de piezas; el conteo de las piezas sintetizadas es el de T-E9c |
 
 ```bash
