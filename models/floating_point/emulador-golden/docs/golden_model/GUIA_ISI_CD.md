@@ -1072,6 +1072,13 @@ jupyter nbconvert --to notebook --execute --inplace notebooks/02_isi_generica.ip
 - **Tests:** ningún test verificaba los criterios viejos. `utils_10` pierde `CRIT_TAU_PCT` y `CRIT_WIDTH_PCT`; test nuevo `test_d32g_criteria_128_32_at_200`.
 - **Listo cuando:** el notebook 10 corre, `informe.html` está regenerado y el pytest completo pasa.
 
+**D3.2j · Notebook 10 como fuente; utils de punto fijo documentadas** (sin cambios en el núcleo ni en los tests)
+- **Notebook 10:** desde ahora se edita directamente, como el 08 y el 09. El generador con que se armó hasta D3.2i (fuera del repositorio) no se versiona. Anotado en `studies/isi_cd/README.md`.
+- **`utils_10.fixed_out`, `radix_fixed` y `golden_fixed`:** el notebook ya no las usa (D3.2i). Se conservan con un docstring que lo dice:
+  - `fixed_out` y `golden_fixed` respaldan el test de la decisión 42 (`test_golden_fixed_aligned_full_length_and_no_saturation_at_rms020`: RMS 0,20 sin saturar a 200 ps/nm, SQNR ≥ 60 dB);
+  - `radix_fixed` no la llama ningún test; reproduce la evidencia de E20.6 (commit `b871920`).
+- **Pendiente:** moverlas a `emulador-fixed` cuando empiece la etapa de punto fijo (casilla en §4).
+
 **D3.2i · Notebook 10 sin punto fijo** (pedido de Wanda, 2026-12-06; sin cambios en el núcleo)
 - **Se quitó del notebook 10:**
   - E20.1: el NRMSE de (128, 32) en punto fijo (17, 12) con RMS 0,20 y 0,25 (filas de la tabla, observación, líneas comentadas de G-E20a y `T-E20a_nrmse_fijo_128_32.csv`);
@@ -1207,6 +1214,8 @@ Cada casilla es una tarea atómica: un commit y un push (ver §3.0). Se marca en
 - [x] D3.2c · E21: desglose de recursos de la configuración decidida (notebook 10; suma 492 DSP / 28 251 LUT / 50 758 FF en la CD y 216 DSP en la ISI)
 - [ ] D3.2d · Especificación de la arquitectura vigente (reemplaza la archivada)
 - [x] D3.3 · Nivel RMS común 0,20 (decisión 42; la 34 queda en conflicto, sin cambiar)
+- [ ] Etapa de punto fijo: mover `fixed_out`, `radix_fixed` y `golden_fixed` de `studies/isi_cd/notebooks/utils_10.py` a `emulador-fixed` (con el test de la decisión 42)
+- [x] D3.2j · Notebook 10 como fuente (se edita directamente); utils de punto fijo de `utils_10` documentadas
 - [x] D3.2i · Notebook 10 sin punto fijo (E20.1, E20.6 y E20.7 solo en flotante)
 - [x] D3.2h · Overlap-save común: los estudios (09, 10) usan `cd_hbar` y `cd_overlap_save` del golden
 - [x] D3.2g · E20: criterios de CD equivalente (decisión 43): NRMSE, pendiente de τ, ensanchamiento promedio y EVM; (128, 32) es equivalente

@@ -298,7 +298,13 @@ def scaled(x: np.ndarray, rms: float) -> np.ndarray:
 
 
 def fixed_out(xq: np.ndarray, cd: Cd, L: int = 128, V: int = 32, W_d: int = 17, W_c: int = 12):
-    """CD bit a bit del núcleo (``emulador_fixed``), alineada; devuelve (y, saturaciones)."""
+    """CD bit a bit del núcleo (``emulador_fixed``), alineada; devuelve (y, saturaciones).
+
+    **Sin uso en el notebook 10 desde D3.2i** (el notebook es solo punto flotante). Se conserva
+    porque respalda el test de la decisión 42 (RMS 0,20): ``test_e20_utils10.test_golden_fixed_aligned_full_length_and_no_saturation_at_rms020``
+    la compara entero a entero con ``golden_fixed``. Pendiente: se mueve a
+    ``emulador-fixed`` cuando empiece la etapa de punto fijo (GUIA_ISI_CD.md, §4).
+    """
     from emulador_fixed import cd_overlap_save_fixed
 
     n = xq.shape[-1]
@@ -314,7 +320,13 @@ def radix_float(x: np.ndarray, cd: Cd, name: str, L: int = 128, V: int = 32) -> 
 
 
 def radix_fixed(xq: np.ndarray, cd: Cd, name: str, L: int = 128, V: int = 32, W_d: int = 17, W_c: int = 12):
-    """El mismo en punto fijo con 16 carriles (salida DAC cruda, saturaciones)."""
+    """El mismo en punto fijo con 16 carriles (salida DAC cruda, saturaciones).
+
+    **Sin uso en el notebook 10 desde D3.2i** (el notebook es solo punto flotante). Se conserva
+    porque respalda el test de la decisión 42 (RMS 0,20): reproduce la SQNR y las saturaciones por radix de E20.6 (RMS 0,25 contra 0,20)
+    que eran su evidencia hasta D3.2i (commit ``b871920``). Ningún test la llama. Pendiente: se mueve a
+    ``emulador-fixed`` cuando empiece la etapa de punto fijo (GUIA_ISI_CD.md, §4).
+    """
     y, _, ns = ud.os_fixed_mixed(xq, hbar(L, V, cd), V, ub.cfg_for(W_d, W_c), ud.DECOMPS_128[name], Pf=ud.LANES16)
     return y, int(ns)
 
@@ -399,6 +411,11 @@ def golden_fixed(xq: np.ndarray, blk, W_d: int = W_D_DEF, W_c: int = W_C_DEF) ->
     """Réplica bit a bit del bloque (``emulador_fixed.cd_overlap_save_fixed``) con el H̄ del bloque, alineada (sin V/2).
 
     Entrada y salida Q1.15 (``utils_09b.cfg_for``). Devuelve (y, saturaciones por punto).
+
+    **Sin uso en el notebook 10 desde D3.2i** (el notebook es solo punto flotante). Se conserva
+    porque respalda el test de la decisión 42 (RMS 0,20): ``test_e20_utils10.test_golden_fixed_aligned_full_length_and_no_saturation_at_rms020``
+    verifica que con RMS 0,20 no satura a 200 ps/nm y da SQNR ≥ 60 dB. Pendiente: se mueve a
+    ``emulador-fixed`` cuando empiece la etapa de punto fijo (GUIA_ISI_CD.md, §4).
     """
     from emulador_fixed import cd_overlap_save_fixed
 

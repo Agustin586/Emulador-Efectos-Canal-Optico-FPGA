@@ -11,6 +11,8 @@ Estudios de arquitectura de la **ISI** y la **CD** para el escenario del proyect
 
 **Por dónde empezar:** la *Guía de lectura* al principio del notebook 09 dice qué secciones están vigentes y cuáles son pruebas de escenarios que no se podían realizar.
 
+**Los notebooks son la fuente.** Los `.ipynb` de `notebooks/` (08, 09 y 10) se editan directamente; no hay scripts que los generen. Desde D3.2j esto vale también para el 10, que hasta D3.2i se armaba con un generador fuera del repositorio.
+
 ## Cómo correr
 
 Con el entorno del golden (`models/floating_point/emulador-golden/env/setup_env.sh` lo crea con las versiones exactas y el kernel `emulador-golden`):
