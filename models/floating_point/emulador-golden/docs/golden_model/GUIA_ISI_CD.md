@@ -1092,6 +1092,22 @@ jupyter nbconvert --to notebook --execute --inplace notebooks/02_isi_generica.ip
   - El bypass de cuatro modos (H<sub>ISI</sub> = 1, H<sub>CD</sub> = 1, ninguno) y la carga de H̄ desde los parámetros de los dos efectos.
 - **Listo cuando:** el notebook 11 corre, `informe.html` está exportado y el pytest completo pasa.
 
+**D3.1b · Notebook 11: efecto de cada modo del bloque fusionado** (sección 6b del notebook 11; `mode_effect` en `utils_11.py`; test `test_mode_effect_table_6b` en `studies/isi_cd/tests/test_d31_utils11.py`; solo flotante; sin cambios en el núcleo ni en archivos compartidos)
+- **Pregunta:** ¿qué le hace a la señal cada modo del bloque fusionado (overlap-save (128, 32) con H̄ = `hbar_fused`)?
+- **Medición:** señal de 8192 símbolos de E20 (DP-16QAM, 60 GBd, 1,2 sps, semilla 11), polarización X, RMS 0,20 por componente. Modos: ninguna (retardo V/2), CD sola (200 ps/nm), ISI sola (Bessel m = 4, B = 0,4·R<sub>s</sub>) y CD + ISI. Espectro, constelación sin compensar (`recover`), ojo a 4 sps y constelación con la CD compensada por la CD inversa ideal (`cd_reference` con −D, −S); referencia ideal de cada modo con `isi_ref` y `cd_reference`.
+- **Resultados (T-11.6b, G-11.6b):**
+
+| Modo | EVM sin compensar | EVM tras compensar la CD | Referencia (sin / tras compensar) | Δ (puntos, sin / tras) |
+|---|---|---|---|---|
+| ninguna | 0,139 % | 0,139 % | 0,139 % / 0,139 % | 0,000 / 0,000 |
+| CD sola | 85,368 % | 0,159 % | 85,367 % / 0,139 % | +0,000 / +0,021 |
+| ISI sola | 15,741 % | 15,741 % | 15,742 % / 15,742 % | −0,000 / −0,000 |
+| CD + ISI | 85,143 % | 15,737 % | 85,142 % / 15,742 % | +0,001 / −0,005 |
+
+  - Todas las diferencias con la referencia ideal ≤ 0,021 puntos (criterio ±0,1, decisión 43).
+  - *CD + ISI* compensada (15,737 %) coincide con *ISI sola* (15,741 %): compensar la CD deja solo la ISI. La CD no cambia el módulo del espectro; la ISI (normalizada en energía) da +1,85 dB en 0 y −3,09 dB a 30 GHz.
+- **Listo cuando:** la sección 6b corre, `informe.html` está regenerado y el pytest completo pasa.
+
 **D3.4 · Decisión 34 como regla de margen de pico** (decidida por Wanda, 2026-12-06; solo flotante; sin cambios en el núcleo ni en archivos compartidos)
 - **Decisión:** la 42 fija el nivel de la interfaz (RMS 0,20 por componente a la entrada de cada bloque); la 34 pasa a ser regla de margen: pico por componente ≤ 0,95 a la salida de cada bloque, en todo su rango, con ese nivel a la entrada. Si un bloque no la cumple, se informa y se decide. El pico 0,95 de los tests de `emulador-fixed` queda como estímulo de estrés de la aritmética (solo cambiaron sus docstrings).
 - **Verificación** (señal común X e Y, RMS 0,20, pico de entrada 0,5583; `ChromaticDispersion` (128, 32) e `ISI` en modo hardware; cascada con 200 ps/nm y con la esquina de mayor CD, en los dos órdenes, de la que se informa el peor):
@@ -1286,6 +1302,7 @@ Cada casilla es una tarea atómica: un commit y un push (ver §3.0). Se marca en
 - [x] D3.3 · Nivel RMS común 0,20 (decisión 42; la 34 queda en conflicto, sin cambiar)
 - [x] D3.4 · Decisión 34 como regla de margen de pico (≤ 0,95 a la salida con RMS 0,20 a la entrada); peor caso 0,9345 (ISI Butterworth B = 0,5 y CD 200 ps/nm)
 - [x] D3.1 · Notebook 11: ISI en frecuencia contra FIR en el tiempo y fusión CD + ISI (evidencia para la decisión 37, sin decidir)
+- [x] D3.1b · Notebook 11: efecto de cada modo del bloque fusionado (sección 6b; EVM a ≤ 0,021 puntos de la referencia ideal; CD + ISI compensada = ISI sola)
 - [ ] Etapa de punto fijo: mover `fixed_out`, `radix_fixed` y `golden_fixed` de `studies/isi_cd/notebooks/utils_10.py` a `emulador-fixed` (con el test de la decisión 42)
 - [x] D3.2j · Notebook 10 como fuente (se edita directamente); utils de punto fijo de `utils_10` documentadas
 - [x] D3.2i · Notebook 10 sin punto fijo (E20.1, E20.6 y E20.7 solo en flotante)

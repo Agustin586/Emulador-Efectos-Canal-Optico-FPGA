@@ -329,6 +329,35 @@ def eye_4sps(y: np.ndarray, span: int = 64) -> tuple[np.ndarray, int]:
     return z, (ph + span * SPS_EYE) % SPS_EYE
 
 
+MODES_6B = ("ninguna", "CD sola", "ISI sola", "CD + ISI")
+
+
+def modes_6b(cd, p: Isi) -> dict:
+    """Los cuatro modos del bloque fusionado: nombre → (cd o None, perfil o None)."""
+    return {"ninguna": (None, None), "CD sola": (cd, None), "ISI sola": (None, p), "CD + ISI": (cd, p)}
+
+
+def mode_effect(sig, cd, p: Isi, rms: float = 0.20) -> tuple[list[dict], dict]:
+    """Sección 6b: efecto de cada modo del bloque fusionado sobre la polarización X de ``sig``.
+
+    La entrada se escala a RMS ``rms`` por componente. Por modo: salida del overlap-save (128, 32)
+    con ``hbar_fused`` (alineada) y referencia ideal (``ref_cd_isi``: ``isi_ref`` y ``cd_reference``);
+    EVM sin compensar y después de la CD inversa ideal (en los modos sin CD, la misma). Devuelve
+    las filas de la tabla y {modo: (x, y, referencia, cd)} para las figuras.
+    """
+    x = u.to_rms(np.asarray(sig.samples, complex), rms)
+    rows, outs = [], {}
+    for name, (c, q) in modes_6b(cd, p).items():
+        y, r = fused(x, q, c), ref_cd_isi(x, q, c)
+        e0, r0 = evm(sig, y), evm(sig, r)
+        e1, r1 = (evm(sig, y, c), evm(sig, r, c)) if c is not None else (e0, r0)
+        rows.append({"modo": name, "EVM sin compensar %": e0, "EVM tras compensar la CD %": e1,
+                     "EVM ref. sin compensar %": r0, "EVM ref. tras compensar %": r1,
+                     "Δ sin compensar (puntos)": e0 - r0, "Δ tras compensar (puntos)": e1 - r1})
+        outs[name] = (x, y, r, c)
+    return rows, outs
+
+
 # --------------------------------------------------------------------------
 # Salidas
 # --------------------------------------------------------------------------

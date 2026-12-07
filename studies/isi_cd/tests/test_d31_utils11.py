@@ -10,6 +10,8 @@
   menos que 1e-2 (el overlap-save no es LTI: es periódicamente variante).
 - Sección 7: h complejo (eco) rechazado por el modo hardware y exacto en frecuencia; un eco largo
   con 200 ps/nm no entra en V; Butterworth m = 8 necesita más de 12 coeficientes.
+- D3.1b (sección 6b): la EVM de cada modo del bloque fusionado queda a ≤ 0,1 puntos de la
+  referencia ideal, y "CD + ISI" con la CD compensada coincide con "ISI sola".
 """
 import sys
 from pathlib import Path
@@ -110,3 +112,18 @@ def test_high_order_needs_more_than_12_taps(X):
     p = w.make_isi("butter", 0.3, m=8, mode="explore")
     r = w.isi_ref(X, p)
     assert w.err(w.isi_T(X, p), r) > w.TOL > w.err(w.isi_F(X, p), r)
+
+
+def test_mode_effect_table_6b():
+    """D3.1b: por modo del bloque fusionado, la EVM queda a ≤ 0,1 puntos de la referencia ideal
+    (sin compensar y tras compensar la CD), y "CD + ISI" compensada coincide con "ISI sola"."""
+    sig = u.evm_signals()[0]
+    rows, _ = w.mode_effect(sig, u.cd_nominal(200), w.make_isi("bessel", 0.4))
+    assert [r["modo"] for r in rows] == list(w.MODES_6B)
+    for r in rows:
+        assert abs(r["Δ sin compensar (puntos)"]) <= w.EVM_PTS
+        assert abs(r["Δ tras compensar (puntos)"]) <= w.EVM_PTS
+    m = {r["modo"]: r for r in rows}
+    assert abs(m["CD + ISI"]["EVM tras compensar la CD %"] - m["ISI sola"]["EVM sin compensar %"]) <= w.EVM_PTS
+    assert abs(m["CD sola"]["EVM tras compensar la CD %"] - m["ninguna"]["EVM sin compensar %"]) <= w.EVM_PTS
+    assert m["CD sola"]["EVM sin compensar %"] > 10 * m["CD sola"]["EVM tras compensar la CD %"]
