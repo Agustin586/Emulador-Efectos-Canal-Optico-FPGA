@@ -1,3 +1,3 @@
 perfil,modo hardware,h complejo,NRMSE FIR exploración,"NRMSE F (128, 32)",NRMSE F+CD 200 ps/nm,EVM ref %,EVM F %
-"eco complejo (3, 0,35j), (7, −0,2 + 0,15j)",rechaza: el FIR de hardware (4 FIR reales) solo admite h real,True,6.020033163716523e-16,1.9570886133743847e-15,0.0034801963442686054,37.90926325778013,37.90926325778014
-medido sintético (K = 32 en exploración),rechaza: el FIR de hardware (4 FIR reales) solo admite h real,True,0.00550283082578646,0.0031397619623697035,0.0040059816258516704,32.32317548534541,32.32418346485757
+"eco complejo (3, 0,35j), (7, −0,2 + 0,15j)",rechaza: el FIR de hardware (4 FIR reales) solo admite h real,True,6.04416043526996e-16,1.9571500278705724e-15,0.003480196344268605,37.90926325778013,37.90926325778014
+medido sintético (K = 32 en exploración),rechaza: el FIR de hardware (4 FIR reales) solo admite h real,True,0.005502830825786461,0.003139761962369706,0.004005981625851671,32.32317548534541,32.32418346485757

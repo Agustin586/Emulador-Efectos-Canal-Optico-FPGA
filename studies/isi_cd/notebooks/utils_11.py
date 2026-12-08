@@ -205,6 +205,44 @@ def fused(x: np.ndarray, p: Isi | None, cd, L: int = L0, V: int = V0) -> np.ndar
     return os_apply(x, hbar_fused(L, V, cd, p), V)
 
 
+# --------------------------------------------------------------------------
+# G-11.1 (D3.1c): respuesta al impulso de cada uno y partes del error de F
+# --------------------------------------------------------------------------
+def h_ideal(p: Isi, lags: np.ndarray) -> np.ndarray:
+    """Perfil sin truncar en lags fraccionarios (muestras, lag 0 = adelanto ``sh``): interpolación
+    limitada en banda de h_ref (IDFT de sus 8192 frecuencias); en lags enteros es h_ref[sh + lag]."""
+    N = p.h_ref.size
+    k = np.fft.fftfreq(N) * N
+    Hd = np.fft.fft(p.h_ref)
+    t = np.asarray(lags, float) + p.sh
+    return (np.exp(2j * np.pi * np.outer(t, k) / N) @ Hd).real / N
+
+
+def hbar_taps(p: Isi, L: int = L0, V: int = V0) -> tuple[np.ndarray, np.ndarray]:
+    """Los V + 1 coeficientes útiles de h̄ = IFFT(H̄) de F (sin CD), con sus lags (−V/2 … V/2).
+
+    h̄[n] es el perfil plegado módulo L, con el lag 0 en n = V/2 por el corrimiento de H̄.
+    """
+    hb = np.fft.ifft(hbar_fused(L, V, None, p)).real
+    return np.arange(V + 1) - V // 2, hb[: V + 1]
+
+
+def isi_F_lti(x: np.ndarray, p: Isi, L: int = L0, V: int = V0) -> np.ndarray:
+    """Solo la parte invariante (LTI) de F: la respuesta promedio ``h_eff_hbar``, aplicada con la
+    FFT de toda la señal. F − esto es la variación periódica del overlap-save (período L − V)."""
+    x = np.asarray(x, complex)
+    f = np.fft.fftfreq(x.shape[-1], 1 / FS)
+    He = h_eff_hbar(hbar_fused(L, V, None, p), V, f)[0]
+    return np.fft.ifft(np.fft.fft(x, axis=-1) * He, axis=-1)
+
+
+def energy_outside(p: Isi, V: int = V0) -> float:
+    """Fracción de la energía del perfil sin truncar fuera de |lag| ≤ V/2 (lo que F no aplica bien)."""
+    n = np.arange(p.h_ref.size) - p.sh
+    e = np.abs(p.h_ref) ** 2
+    return float(e[np.abs(n) > V // 2].sum() / e.sum())
+
+
 def ref_cd_isi(x: np.ndarray, p: Isi | None, cd) -> np.ndarray:
     """Referencia de la cascada: perfil sin truncar y CD ideal, los dos por FFT de toda la señal."""
     y = x if p is None else isi_ref(x, p)

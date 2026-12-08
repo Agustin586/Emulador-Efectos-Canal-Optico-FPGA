@@ -12,6 +12,9 @@
   con 200 ps/nm no entra en V; Butterworth m = 8 necesita más de 12 coeficientes.
 - D3.1b (sección 6b): la EVM de cada modo del bloque fusionado queda a ≤ 0,1 puntos de la
   referencia ideal, y "CD + ISI" con la CD compensada coincide con "ISI sola".
+- D3.1c (G-11.1): la respuesta ideal interpolada pasa por las muestras del perfil; los 33
+  coeficientes útiles de h̄ son el perfil plegado módulo L; el error de F es casi todo la parte
+  periódicamente variante del overlap-save, no su parte LTI.
 """
 import sys
 from pathlib import Path
@@ -127,3 +130,39 @@ def test_mode_effect_table_6b():
     assert abs(m["CD + ISI"]["EVM tras compensar la CD %"] - m["ISI sola"]["EVM sin compensar %"]) <= w.EVM_PTS
     assert abs(m["CD sola"]["EVM tras compensar la CD %"] - m["ninguna"]["EVM sin compensar %"]) <= w.EVM_PTS
     assert m["CD sola"]["EVM sin compensar %"] > 10 * m["CD sola"]["EVM tras compensar la CD %"]
+
+
+def test_h_ideal_interpolates_the_samples():
+    """D3.1c: la curva continua del ideal coincide con h_ref en los lags enteros."""
+    for kind in w.PROFILES:
+        p = w.make_isi(kind, 0.4)
+        lags = np.arange(-20, 21)
+        assert np.max(np.abs(w.h_ideal(p, lags) - p.h_ref[p.sh + lags])) < 1e-12
+
+
+def test_hbar_taps_are_the_folded_profile():
+    """D3.1c: h̄ = IFFT(H̄) en |lag| ≤ V/2 es el perfil plegado módulo L (sin CD)."""
+    p = w.make_isi("butter", 0.4)
+    lags, h = w.hbar_taps(p)
+    assert np.array_equal(lags, np.arange(-16, 17))
+    m = np.arange(-70, 70)  # cubre los 8192 coeficientes
+    fold = np.array([np.sum(p.h_ref[(p.sh + l + 128 * m) % p.h_ref.size]
+                            * ((p.sh + l + 128 * m >= 0) & (p.sh + l + 128 * m < p.h_ref.size))) for l in lags])
+    assert np.max(np.abs(h - fold)) < 1e-12
+    assert np.isrealobj(h)
+
+
+@pytest.mark.parametrize("kind,B", [("gaussian", 0.4), ("bessel", 0.5), ("butter", 0.4)])
+def test_F_error_is_mostly_periodic(X, kind, B):
+    """D3.1c: la parte LTI de F (h_eff) queda ≥ 5 veces más cerca de la referencia que F entero:
+    el error de F es la variación periódica del overlap-save (período L − V)."""
+    p = w.make_isi(kind, B)
+    r, yF, yI = w.isi_ref(X, p), w.isi_F(X, p), w.isi_F_lti(X, p)
+    assert 5 * w.err(yI, r) < w.err(yF, r)
+    assert abs(w.err(yF, yI) - w.err(yF, r)) < 0.2 * w.err(yF, r)
+
+
+def test_energy_outside_window():
+    """D3.1c: fracción de la energía del perfil fuera de |lag| ≤ V/2."""
+    g, b = w.make_isi("gaussian", 0.4), w.make_isi("bessel", 0.5)
+    assert 0 < w.energy_outside(g) < 1e-5 < w.energy_outside(b) < 1e-2
