@@ -1116,6 +1116,11 @@ jupyter nbconvert --to notebook --execute --inplace notebooks/02_isi_generica.ip
   - En frecuencia, T tiene entre 34 y 102 veces más error de módulo que F, pero esa ventaja no llega entera al NRMSE: la parte LTI de F (la respuesta promedio `h_eff_hbar`) queda entre 7 y 20 veces más cerca de la referencia que F entero, y la parte periódicamente variante del overlap-save (período L − V = 96) es el 99 a 100 % del NRMSE de F. La causa es la energía del perfil fuera de los 33 lags que el overlap-save aplica bien (de 7,5·10⁻⁷ en el gaussiano a 1,96·10⁻³ en Bessel B = 0,5), que se pliega módulo L en h̄. T es LTI: todo su error está en su respuesta en frecuencia.
 - **Listo cuando:** la sección 1 corre con la figura nueva, `informe.html` está regenerado y el pytest completo pasa.
 
+**D3.1d · G-11.1: respuesta al impulso en dB y alineada en el pico** (fila 2 de G-11.1, notebook 11; solo la figura: `center_of` y los cálculos no cambian; solo flotante; sin cambios en el núcleo ni en archivos compartidos)
+- **Cambio:** |h| en dB (20·log10|h|, piso −60 dB, ±30 lags) para que se vean las colas; los tres paneles alineados en el pico de h (la muestra de mayor |h|), solo para la figura; en cada panel, la energía del perfil fuera de los 33 lags (T-11.1c). El ideal se dibuja como una línea por sus muestras y no interpolado fino: en dB, la interpolación limitada en banda muestra entre muestras la oscilación del recorte en Nyquist (≈ −45 dB, nula en cada muestra), que tapaba las colas.
+- **Se ve:** gaussiano y Bessel caen por debajo de −60 dB antes de ±16 lags (energía fuera de los 33 lags: 1,2·10⁻⁶ y 8,3·10⁻⁶); Butterworth decae lento (≈ −50 dB todavía en ±30 lags; 6,0·10⁻⁴), y sus colas plegadas levantan los coeficientes extremos de h̄ por encima del ideal.
+- **Listo cuando:** la figura se regenera, `informe.html` está regenerado y el pytest completo pasa.
+
 **D3.4 · Decisión 34 como regla de margen de pico** (decidida por Wanda, 2026-12-06; solo flotante; sin cambios en el núcleo ni en archivos compartidos)
 - **Decisión:** la 42 fija el nivel de la interfaz (RMS 0,20 por componente a la entrada de cada bloque); la 34 pasa a ser regla de margen: pico por componente ≤ 0,95 a la salida de cada bloque, en todo su rango, con ese nivel a la entrada. Si un bloque no la cumple, se informa y se decide. El pico 0,95 de los tests de `emulador-fixed` queda como estímulo de estrés de la aritmética (solo cambiaron sus docstrings).
 - **Verificación** (señal común X e Y, RMS 0,20, pico de entrada 0,5583; `ChromaticDispersion` (128, 32) e `ISI` en modo hardware; cascada con 200 ps/nm y con la esquina de mayor CD, en los dos órdenes, de la que se informa el peor):
@@ -1220,7 +1225,7 @@ jupyter nbconvert --to notebook --execute --inplace notebooks/02_isi_generica.ip
 **D3.2e · Entorno reproducible para los notebooks en las dos máquinas** (decisión 41; `env/` del golden; kernel de los notebooks; sin archivos compartidos)
 - **Causa de los errores al cambiar de máquina:** los notebooks pedían el kernel `python3`. Fuera del `.venv` (VS Code, un Jupyter del sistema) eso es el Python del sistema, sin numpy ni `emulador`, y en Ubuntu 24.04 `pip install` ahí está bloqueado ("externally-managed-environment"): las librerías "no se instalan".
 - **Cambio:** `env/requirements-lock.txt` (107 paquetes con versión exacta, de `pip freeze --exclude-editable` en la lenovo; mismas versiones que la asus según CLAUDE.md), `env/setup_env.sh` (idempotente: `.venv`, lock, paquetes propios editables, kernel `emulador-golden`, nbstripout, verificación), `env/check_env.py` y `env/README.md`. Kernel `emulador-golden` en los notebooks 00 a 04, 08 y 09 (nbstripout conserva el `kernelspec`).
-- **Verificado en la lenovo:** `setup_env.sh` y `check_env.py` dan "Entorno OK"; el lock se instala desde cero en un venv nuevo de Python 3.12 en 35 s (numpy 2.5.3, scipy 1.18.1, matplotlib 3.11.2); `nbconvert --execute` del 00 usa el kernel `emulador-golden`. **Falta correr `setup_env.sh` en la asus.**
+- **Verificado en la lenovo:** `setup_env.sh` y `check_env.py` dan "Entorno OK"; el lock se instala desde cero en un venv nuevo de Python 3.12 en 35 s (numpy 2.5.3, scipy 1.18.1, matplotlib 3.11.2); `nbconvert --execute` del 00 usa el kernel `emulador-golden`. **En la asus:** `setup_env.sh` corrido el 2026-12-08 (`check_env.py`: "Entorno OK"; el aviso de los kernels de Jupyter venía de otro venv, en la raíz del repo, primero en el `PATH`).
 - **Listo cuando:** `check_env.py` da OK en las dos máquinas.
 
 ## 4. Checklist
@@ -1312,13 +1317,14 @@ Cada casilla es una tarea atómica: un commit y un push (ver §3.0). Se marca en
 - [x] D3.1 · Notebook 11: ISI en frecuencia contra FIR en el tiempo y fusión CD + ISI (evidencia para la decisión 37, sin decidir)
 - [x] D3.1b · Notebook 11: efecto de cada modo del bloque fusionado (sección 6b; EVM a ≤ 0,021 puntos de la referencia ideal; CD + ISI compensada = ISI sola)
 - [x] D3.1c · Notebook 11: G-11.1: filtro aplicado y respuesta al impulso, T contra F (NRMSE de los 9 perfiles; el error de F es la variación periódica del overlap-save)
+- [x] D3.1d · G-11.1: respuesta al impulso en dB y alineada en el pico (colas visibles; energía fuera de los 33 lags en cada panel)
 - [ ] Etapa de punto fijo: mover `fixed_out`, `radix_fixed` y `golden_fixed` de `studies/isi_cd/notebooks/utils_10.py` a `emulador-fixed` (con el test de la decisión 42)
 - [x] D3.2j · Notebook 10 como fuente (se edita directamente); utils de punto fijo de `utils_10` documentadas
 - [x] D3.2i · Notebook 10 sin punto fijo (E20.1, E20.6 y E20.7 solo en flotante)
 - [x] D3.2h · Overlap-save común: los estudios (09, 10) usan `cd_hbar` y `cd_overlap_save` del golden
 - [x] D3.2g · E20: criterios de CD equivalente (decisión 43): NRMSE, pendiente de τ, ensanchamiento promedio y EVM; (128, 32) es equivalente
 - [x] D3.2f · E20.7: constelación a la salida de `ChromaticDispersion` (128, 32) y de su réplica bit a bit (17, 12) contra la CD ideal
-- [x] D3.2e · Entorno reproducible para los notebooks: versiones exactas (`env/requirements-lock.txt`), `env/setup_env.sh`, `env/check_env.py` y kernel `emulador-golden` en los notebooks (falta correr `setup_env.sh` en la asus)
+- [x] D3.2e · Entorno reproducible para los notebooks: versiones exactas (`env/requirements-lock.txt`), `env/setup_env.sh`, `env/check_env.py` y kernel `emulador-golden` en los notebooks (`setup_env.sh` corrido en la asus el 2026-12-08)
 
 **Por hacer** (P decidido en la 38; RMS común y carga de parámetros siguen pendientes del equipo)
 - [ ] a · Pasar las decisiones 35 y 36 al núcleo del golden en flotante: `cd_overlap_save` y `cd_fft.py` con V = L/4, (L, V) = (128, 32) y validación de CD efectiva \|D\|·z·(λ/1550 nm)² ≤ 200 ps/nm. **(L, V) = (128, 32) y V = L/4: hechos en D3.0; falta la validación de la CD efectiva.**
