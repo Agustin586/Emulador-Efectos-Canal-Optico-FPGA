@@ -141,10 +141,9 @@ def test_decision42_rms020_vs_peak095():
 def test_d32g_criteria_128_32_at_200():
     """D3.2g (decisión 43): criterios de CD equivalente en (128, 32) a 200 ps/nm.
 
-    NRMSE ≤ 1e-2 y EVM compensada a ±0,1 puntos de back-to-back (con umbral); pendiente de τ
-    y ensanchamiento promedio se informan en %. El ancho en la peor posición es solo observación."""
-    from emulador import rx
-
+    NRMSE ≤ 1e-2 y EVM sin compensar a ±0,1 puntos de la de la CD ideal (con umbral; D3.2k: sin
+    compensador); pendiente de τ y ensanchamiento promedio se informan en %. El ancho en la peor
+    posición es solo observación."""
     c = u.cd_nominal(200)
     X = u.pols()
     assert u.err_worst(u.os_out(X, 128, 32, c), u.ref(X, c)) == pytest.approx(2.493e-3, rel=1e-3)
@@ -154,6 +153,6 @@ def test_d32g_criteria_128_32_at_200():
     assert m["err_medio_pct"] == pytest.approx(0.343, abs=1e-3)
     assert m["err_pct"] == pytest.approx(5.634, abs=1e-3)  # peor posición: observación, no criterio
     for s in u.evm_signals():
-        b2b = 100 * rx.recover(s.samples, s).evm
-        assert abs(u.evm_pair(s, u.os_out(s.samples, 128, 32, c), c)[1] - b2b) <= u.CRIT_EVM_PTS
+        assert abs(u.evm(s, u.os_out(s.samples, 128, 32, c)) - u.evm(s, u.ref(s.samples, c))) <= u.CRIT_EVM_PTS
+    assert not hasattr(u, "evm_pair")  # D3.2k: sin compensador en el análisis
     assert not hasattr(u, "CRIT_TAU_PCT") and not hasattr(u, "CRIT_WIDTH_PCT")

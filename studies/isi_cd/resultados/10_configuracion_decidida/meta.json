@@ -1,8 +1,8 @@
 {
   "notebook": "10_configuracion_decidida_cd_isi.ipynb",
-  "paso": "D3.2b (E20), D3.2c (E21), D3.2f (E20.7), D3.2g (criterios), D3.2h (overlap-save del golden) y D3.2i (sin punto fijo); RMS de la señal común: D3.3",
-  "fecha_utc": "2026-12-06 23:30",
-  "maquina": "wanda-IdeaPad-5-15ALC05",
+  "paso": "D3.2b (E20), D3.2c (E21), D3.2f (E20.7), D3.2g (criterios), D3.2h (overlap-save del golden) y D3.2i (sin punto fijo), D3.2k (EVM sin compensador); RMS de la señal común: D3.3",
+  "fecha_utc": "2026-12-08 22:00",
+  "maquina": "wanda-ASUS-Vivobook-16-M1607KA-M1607KA",
   "python": "3.12.3",
   "numpy": "2.5.3",
   "scipy": "1.18.1",
@@ -53,21 +53,22 @@
     "decision": 43,
     "NRMSE": 0.01,
     "evm_puntos": 0.1,
+    "evm": "sin compensar, contra la CD ideal",
     "informados_sin_umbral": [
       "err. pendiente de τ %",
       "err. ancho medio %"
     ]
   },
   "tiempos_s": {
-    "señal y referencias": 0.7,
-    "E20.1": 2.3,
-    "E20.2": 6.8,
-    "E20.3": 23.5,
-    "E20.4": 9.6,
-    "E20.5": 17.6,
+    "señal y referencias": 0.6,
+    "E20.1": 1.4,
+    "E20.2": 6.4,
+    "E20.3": 55.3,
+    "E20.4": 6.7,
+    "E20.5": 24.4,
     "E20.6": 0.2,
-    "E20.7": 1.2,
+    "E20.7": 0.9,
     "E21 calibración": 0.0,
-    "total": 73.0
+    "total": 109.9
   }
 }

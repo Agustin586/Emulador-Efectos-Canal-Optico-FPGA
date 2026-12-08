@@ -13,7 +13,7 @@ E20 · ¿La CD emulada es la misma al cambiar (L, V) y el radix?
     promedio de las respuestas de las L − V posiciones de salida del bloque;
   - ``tau_th`` y ``tau_of``: retardo de grupo teórico y el de una respuesta;
   - ``pulse_widths``: ancho RMS de un pulso RRC aislado a la salida;
-  - ``evm_pair``: EVM sin compensar y después de compensar con la CD inversa ideal.
+  - ``evm``: EVM en el receptor, sin compensar la CD (D3.2k: el análisis no usa compensador).
 """
 from __future__ import annotations
 
@@ -54,9 +54,9 @@ RMS_FIXED = (0.20, 0.25)
 W_D_DEF, W_C_DEF = 17, 12  # decisión 36
 EDGE = 256  # muestras que se descartan por borde (como E3)
 
-# criterios de CD equivalente (decisión 43, D3.2g). Con umbral: NRMSE (decisión 27) y EVM
-# compensada contra back-to-back. Sin umbral, se informan en %: error de la pendiente de τ(f)
-# y error del ensanchamiento promedio sobre las posiciones del pulso.
+# criterios de CD equivalente (decisión 43, D3.2g; criterio de EVM cambiado en D3.2k). Con umbral:
+# NRMSE (decisión 27) y EVM sin compensar contra la de la CD ideal. Sin umbral, se informan en %:
+# error de la pendiente de τ(f) y error del ensanchamiento promedio sobre las posiciones del pulso.
 CRIT_NRMSE = 1e-2
 CRIT_EVM_PTS = 0.1
 
@@ -284,9 +284,9 @@ def evm_signals() -> list:
     return [comm_signal(ESC, mod="qam16", n_symbols=N_SYM_EVM, seed=s) for s in SEEDS_EVM]
 
 
-def evm_pair(sig, y: np.ndarray, cd: Cd) -> tuple[float, float]:
-    """(EVM sin compensar, EVM después de la CD inversa ideal), en %."""
-    return 100 * recover(y, sig).evm, 100 * recover(ref(y, cd, inverse=True), sig).evm
+def evm(sig, y: np.ndarray) -> float:
+    """EVM (%) de ``rx.recover`` sobre y, sin compensar la CD (el emulador no tiene compensador)."""
+    return 100 * recover(y, sig).evm
 
 
 # --------------------------------------------------------------------------
