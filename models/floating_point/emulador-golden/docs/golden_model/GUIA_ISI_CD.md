@@ -1121,10 +1121,10 @@ jupyter nbconvert --to notebook --execute --inplace notebooks/02_isi_generica.ip
 - **Se ve:** gaussiano y Bessel caen por debajo de −60 dB antes de ±16 lags (energía fuera de los 33 lags: 1,2·10⁻⁶ y 8,3·10⁻⁶); Butterworth decae lento (≈ −50 dB todavía en ±30 lags; 6,0·10⁻⁴), y sus colas plegadas levantan los coeficientes extremos de h̄ por encima del ideal.
 - **Listo cuando:** la figura se regenera, `informe.html` está regenerado y el pytest completo pasa.
 
-**D3.1e · Notebook 11: constelación y ojo con B = 0,3·R<sub>s</sub>** (sección 2 del notebook 11; figura G-11.2b y tabla T-11.2b; solo flotante; sin cambios en el núcleo ni en archivos compartidos)
+**D3.1e · Notebook 11: constelación y ojo con B = 0,3·R<sub>s</sub>** (sección 2 del notebook 11; figura G-11.2b; solo flotante; sin cambios en el núcleo ni en archivos compartidos)
 - **Por qué:** G-11.2 usa B = 0,5·R<sub>s</sub>, donde se ve el ojo y que es además el peor caso de la comparación (Bessel 0,5: mayor error de T y mayor F − T). G-11.2b muestra el extremo opuesto, B = 0,3·R<sub>s</sub>, el de mayor ISI de la propuesta. El texto de la sección 2 lo aclara: la conclusión se apoya en la tabla de los 9 perfiles (T-11.2); las figuras son ejemplos.
-- **Figura (`G-11.2b_constelacion_ojo_T_F_B03`):** mismo formato que G-11.2 (constelación y ojo a 4 sps, T y F lado a lado, los 3 perfiles), la misma señal (semilla 11) y el mismo receptor (`recover`); la EVM de T-11.2 en el título de cada panel. Debajo de cada perfil, |y<sub>F</sub> − y<sub>T</sub>| y |y<sub>T</sub>| en 200 símbolos (1000 a 1199), en la misma escala.
-- **Resultados (T-11.2b):** EVM de la referencia 25,5 % (gaussiano), 28,7 % (Bessel) y 44,1 % (Butterworth), contra 10,1; 10,0 y 17,0 % con B = 0,5: el ojo cerrado es el efecto emulado. T y F la reproducen con |ΔEVM F − T| ≤ 0,011 puntos (Bessel; criterio 0,1). RMS(y<sub>F</sub> − y<sub>T</sub>) / RMS(y<sub>T</sub>) de 5,9·10⁻⁴ a 3,5·10⁻³; máximo |y<sub>F</sub> − y<sub>T</sub>| en toda la señal 1,4·10⁻², con |y| del orden de 1.
+- **Figura (`G-11.2b_constelacion_ojo_T_F_B03`):** mismo formato que G-11.2 (constelación y ojo a 4 sps, T y F lado a lado, los 3 perfiles), la misma señal (semilla 11) y el mismo receptor (`recover`); la EVM de T-11.2 en el título de cada panel. (D3.1f: se quitó la fila de la diferencia de las salidas |y<sub>F</sub> − y<sub>T</sub>| y su tabla T-11.2b, que no aportaban información.)
+- **Resultados (T-11.2):** EVM de la referencia 25,5 % (gaussiano), 28,7 % (Bessel) y 44,1 % (Butterworth), contra 10,1; 10,0 y 17,0 % con B = 0,5: el ojo cerrado es el efecto emulado. T y F la reproducen con |ΔEVM F − T| ≤ 0,011 puntos (Bessel; criterio 0,1).
 - **Listo cuando:** la sección 2 corre con G-11.2b, `informe.html` está regenerado y el pytest completo pasa.
 
 **D3.4 · Decisión 34 como regla de margen de pico** (decidida por Wanda, 2026-12-06; solo flotante; sin cambios en el núcleo ni en archivos compartidos)
@@ -1325,6 +1325,7 @@ Cada casilla es una tarea atómica: un commit y un push (ver §3.0). Se marca en
 - [x] D3.1c · Notebook 11: G-11.1: filtro aplicado y respuesta al impulso, T contra F (NRMSE de los 9 perfiles; el error de F es la variación periódica del overlap-save)
 - [x] D3.1d · G-11.1: respuesta al impulso en dB y alineada en el pico (colas visibles; energía fuera de los 33 lags en cada panel)
 - [x] D3.1e · Notebook 11: constelación y ojo con B = 0,3·Rs (G-11.2b; el ojo cerrado es el efecto emulado; |ΔEVM F − T| ≤ 0,011 puntos)
+- [x] D3.1f · G-11.2b sin la diferencia de las salidas (fila y tabla T-11.2b quitadas)
 - [ ] Etapa de punto fijo: mover `fixed_out`, `radix_fixed` y `golden_fixed` de `studies/isi_cd/notebooks/utils_10.py` a `emulador-fixed` (con el test de la decisión 42)
 - [x] D3.2j · Notebook 10 como fuente (se edita directamente); utils de punto fijo de `utils_10` documentadas
 - [x] D3.2i · Notebook 10 sin punto fijo (E20.1, E20.6 y E20.7 solo en flotante)
