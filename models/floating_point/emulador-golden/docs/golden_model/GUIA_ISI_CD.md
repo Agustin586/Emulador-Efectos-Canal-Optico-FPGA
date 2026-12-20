@@ -1137,6 +1137,15 @@ jupyter nbconvert --to notebook --execute --inplace notebooks/02_isi_generica.ip
 - **Para el equipo:** una línea con el ahorro de la fusión en el punto de diseño, sin decidir (la decisión 37 sigue como propuesta).
 - **Listo cuando:** la sección 9 corre, `informe.html` está regenerado y el pytest completo pasa.
 
+**D3.1h · Notebook 11: G-E9a con la configuración vigente (P = 12), separadas contra fusionadas** (sección 9b del notebook 11; `ge9a_groups` y `vigente_model` en `utils_11.py`; test nuevo `studies/isi_cd/tests/test_d31h_utils11.py`; solo flotante; sin cambios en el núcleo, en el notebook 09 ni en archivos compartidos; sin Vivado)
+- **Qué es:** la G-E9a del notebook 09 (recursos de CD + ISI contra P: CD separada + ISI separada contra fusionadas, LUT y DSP, líneas del dispositivo y del criterio de diseño de 70 % LUT y 80 % DSP) con un grupo más a la izquierda: P = 12 (FFT de 16 carriles, vigente; decisión 38). P mantiene la definición de la G-E9a, que es la cantidad de muestras de entrada por ciclo y por polarización. **Estimación por conteo, no síntesis.**
+- **Fuentes:** P = 48, 96 y 192 de `T-E9i_recursos_vigentes_vs_P.csv` (notebook 09, sin recalcular); P = 12 de E21 / T-11.9b (CD 492 DSP / 28 251 LUT, ISI 216 / 18 519, fusión 492 / 28 251).
+- **Verificación:** el modelo de E16 / E21 (conteo D2.9, calibración D2.10) reproduce exactamente los cuatro grupos (assert en el notebook y en el test). **Diferencia de método, decidida por Wanda (2026-12-20):** con P = 12 la CD tiene 116 rotadores variables con ROM de 8 palabras, que E21 valúa con la pieza medida en D2.13 (9 LUT + 3 FF cada uno). Con el conteo D2.9 (2·W<sub>c</sub> = 24 LUT) la CD daría 29 991 LUT / 50 410 FF. Con P = 48, 96 y 192 no hay rotadores variables, así que el modelo vigente (D2.9 + D2.10 + D2.13) les da los valores de T-E9i. Se grafica 28 251, con una nota en la figura.
+- **Resultados (G-11.9b_recursos_vs_P_vigente, T-11.9c):**
+  - Con P = 12 la fusión ahorra 216 DSP y 18 519 LUT (el bloque ISI): DSP de 16,6 a 11,5 % y LUT de 11,0 a 6,6 % del dispositivo (5,1 y 4,4 puntos).
+  - Con P = 12 las dos opciones quedan muy por debajo de los criterios de diseño. Con P = 96 las separadas no entran (106,7 % de DSP) y la fusión sí (66,3 % de DSP, 37,9 % de LUT); con P = 192 no entra ninguna (fusionadas 132,6 % de DSP).
+- **Listo cuando:** la sección 9b corre, `informe.html` está regenerado y el pytest completo pasa.
+
 **D3.4 · Decisión 34 como regla de margen de pico** (decidida por Wanda, 2026-12-06; solo flotante; sin cambios en el núcleo ni en archivos compartidos)
 - **Decisión:** la 42 fija el nivel de la interfaz (RMS 0,20 por componente a la entrada de cada bloque); la 34 pasa a ser regla de margen: pico por componente ≤ 0,95 a la salida de cada bloque, en todo su rango, con ese nivel a la entrada. Si un bloque no la cumple, se informa y se decide. El pico 0,95 de los tests de `emulador-fixed` queda como estímulo de estrés de la aritmética (solo cambiaron sus docstrings).
 - **Verificación** (señal común X e Y, RMS 0,20, pico de entrada 0,5583; `ChromaticDispersion` (128, 32) e `ISI` en modo hardware; cascada con 200 ps/nm y con la esquina de mayor CD, en los dos órdenes, de la que se informa el peor):
@@ -1345,6 +1354,7 @@ Cada casilla es una tarea atómica: un commit y un push (ver §3.0). Se marca en
 - [x] D3.1e · Notebook 11: constelación y ojo con B = 0,3·Rs (G-11.2b; el ojo cerrado es el efecto emulado; |ΔEVM F − T| ≤ 0,011 puntos)
 - [x] D3.1f · G-11.2b sin la diferencia de las salidas (fila y tabla T-11.2b quitadas)
 - [x] D3.1g · Notebook 11: recursos contra la CD (sección 9, G-11.9, T-11.9a/b; estimación): a 200 ps/nm, fusión 492 DSP, CD en frecuencia + ISI en el tiempo 708, CD e ISI en el tiempo 792
+- [x] D3.1h · Notebook 11: G-E9a con la configuración vigente (sección 9b, G-11.9b, T-11.9c; estimación): con P = 12 la fusión ahorra 216 DSP y 18 519 LUT, y las dos opciones quedan muy por debajo de los criterios de diseño
 - [ ] Etapa de punto fijo: mover `fixed_out`, `radix_fixed` y `golden_fixed` de `studies/isi_cd/notebooks/utils_10.py` a `emulador-fixed` (con el test de la decisión 42)
 - [x] D3.2k · E20.4 y E20.7 sin compensador: EVM contra la CD ideal (criterio 4 de la decisión 43), tabla con 6 decimales; las 7 (L, V) son equivalentes
 - [x] D3.2j · Notebook 10 como fuente (se edita directamente); utils de punto fijo de `utils_10` documentadas

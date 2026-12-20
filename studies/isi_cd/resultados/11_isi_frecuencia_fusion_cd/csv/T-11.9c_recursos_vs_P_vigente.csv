@@ -1,0 +1,21 @@
+P,opción,DSP,% DSP,LUT,% LUT,"dentro del criterio (80 % DSP, 70 % LUT)"
+"12 (FFT de 16 carriles, vigente)","CD (128, 32), separada",492,11.5,28251,6.6,
+"12 (FFT de 16 carriles, vigente)","ISI FFA, separada",216,5.1,18519,4.4,
+"12 (FFT de 16 carriles, vigente)",CD + ISI separadas,708,16.6,46770,11.0,sí
+"12 (FFT de 16 carriles, vigente)",CD + ISI fusionadas,492,11.5,28251,6.6,sí
+"12 (FFT de 16 carriles, vigente)",ahorro de la fusión,216,5.1,18519,4.4,
+48,"CD (128, 32), separada",1776,41.6,96869,22.8,
+48,"ISI FFA, separada",864,20.2,74075,17.4,
+48,CD + ISI separadas,2640,61.8,170943,40.2,sí
+48,CD + ISI fusionadas,1776,41.6,96869,22.8,sí
+48,ahorro de la fusión,864,20.2,74074,17.4,
+96,"CD (128, 32), separada",2832,66.3,161177,37.9,
+96,"ISI FFA, separada",1728,40.4,148149,34.8,
+96,CD + ISI separadas,4560,106.7,309327,72.7,no
+96,CD + ISI fusionadas,2832,66.3,161177,37.9,sí
+96,ahorro de la fusión,1728,40.4,148150,34.8,
+192 (2 × P = 96),"CD (128, 32), separada",5664,132.6,322355,75.8,
+192 (2 × P = 96),"ISI FFA, separada",3456,80.9,296299,69.7,
+192 (2 × P = 96),CD + ISI separadas,9120,213.5,618653,145.5,no
+192 (2 × P = 96),CD + ISI fusionadas,5664,132.6,322355,75.8,no
+192 (2 × P = 96),ahorro de la fusión,3456,80.9,296298,69.7,

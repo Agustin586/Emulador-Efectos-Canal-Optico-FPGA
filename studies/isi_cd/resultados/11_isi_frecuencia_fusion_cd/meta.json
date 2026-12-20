@@ -1,7 +1,7 @@
 {
   "notebook": "11_isi_frecuencia_fusion_cd",
   "paso": "D3.1",
-  "commit": "b40e9d7",
+  "commit": "e7ff353",
   "fecha": "2026-12-20",
   "python": "3.12.3",
   "numpy": "2.5.3",
@@ -18,23 +18,24 @@
   ],
   "tiempos_s": {
     "señal": 0.6,
-    "1 tiempo": 0.4,
-    "1 frecuencia": 3.6,
+    "1 tiempo": 0.5,
+    "1 frecuencia": 3.7,
     "2 EVM": 1.4,
     "2 figura": 3.1,
-    "2b figura": 3.9,
+    "2b figura": 4.0,
     "3a": 5.2,
-    "3b": 3.2,
-    "3c": 50.0,
-    "3d": 18.0,
+    "3b": 3.5,
+    "3c": 51.7,
+    "3d": 18.1,
     "4": 1.5,
     "5": 0.9,
     "6": 0.4,
-    "6b": 3.4,
-    "7a": 9.2,
-    "7b": 2.4,
+    "6b": 3.5,
+    "7a": 10.1,
+    "7b": 3.0,
     "9 tablas": 0.0,
     "9 figura": 0.3,
-    "total": 112.0
+    "9b figura": 0.4,
+    "total": 117.8
   }
 }

@@ -464,6 +464,54 @@ def first_cd_above(grid, kfir: dict, res: dict, key: str, ref: str):
 
 
 # --------------------------------------------------------------------------
+# Sección 9b (D3.1h): G-E9a del notebook 09 con un grupo más, P = 12 (configuración vigente)
+# --------------------------------------------------------------------------
+P_GE9A = (12, 48, 96, 192)  # muestras de entrada por ciclo y por polarización (misma definición que la G-E9a)
+P_FFT_OF = {12: 16, 48: 64, 96: 128, 192: 128}  # carriles de la FFT (P = 192: 2 instancias de P = 96)
+KEYS3 = ("DSP", "LUT", "FF")
+
+
+def ge9a_groups(path_e9i: Path, res: dict) -> dict[int, dict]:
+    """Grupos de la G-11.9b: P = 48, 96 y 192 leídos de T-E9i (notebook 09, sin recalcular); P = 12 de E21 (``res``).
+
+    Cada grupo: {"CD", "ISI", "separadas", "fusionadas"} con DSP, LUT y FF, e "instancias".
+    """
+    rows = read_csv(path_e9i)
+    blk = {"CD (128, 32), radix-2²": "CD", "ISI FFA, K = 12": "ISI", "CD + ISI separadas": "separadas",
+           "CD + ISI fusionadas": "fusionadas"}
+    out = {12: {"CD": dict(res["CD"]), "ISI": dict(res["ISI"]), "separadas": dict(res["sep"]),
+                "fusionadas": dict(res["fus"]), "instancias": 1}}
+    for r in rows:
+        P = int(r["P"])
+        g = out.setdefault(P, {"instancias": 2 if "2 instancias" in r["nota"] else 1})
+        g[blk[r["bloque"]]] = {k: int(r[k]) for k in KEYS3}
+        if "instancias" in r["nota"]:
+            g["instancias"] = int(r["nota"].split()[0])
+    assert sorted(out) == list(P_GE9A), sorted(out)
+    return out
+
+
+def vigente_model(P: int, cal: dict, d213: bool = True) -> dict:
+    """CD (128, 32) radix-2² y la ISI FFA de menor ocupación con el modelo de E16 / E21 (conteo D2.9, calibración D2.10).
+
+    d213: rotadores variables con la pieza medida en D2.13 (ROM de C palabras); sin ella, el conteo
+    (2·W_c LUT). Como la G-E9a: para P > 96, la CD son P/96 instancias de P = 96 y la ISI una sola FFA
+    con P. Solo para verificar.
+    """
+    import utils_09c as uc
+    import utils_09d as ud
+
+    n = P // 96 if P > 96 else 1
+    cnt = ud.cd_count_mixed(P // n, 17, 12, ud.plan_for(L0), V0)
+    t = ud.totals(cnt, cal["K"], cal["ROTDSP"], cal["ROTVAR"] if d213 else None)
+    cd = {k: n * t[k] for k in KEYS3}
+    isi = uc.best_isi_for(cd, uc.isi_options(P, cal["K"]))  # la ISI, una sola FFA con P (como la G-E9a)
+    n_var = sum(r["DSP"] // 3 for r in cnt.rows if r["componente"] in ud.ROM_ROWS)
+    return {"CD": cd, "ISI": {k: isi[k] for k in KEYS3}, "orden ISI": isi["orden"],
+            "rotadores variables": n * n_var, "carriles": cnt.Pf, "instancias": n}
+
+
+# --------------------------------------------------------------------------
 # Salidas
 # --------------------------------------------------------------------------
 def save_fig(fig, name: str) -> None:
