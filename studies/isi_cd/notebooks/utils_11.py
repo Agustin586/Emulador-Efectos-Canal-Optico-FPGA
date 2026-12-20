@@ -397,6 +397,73 @@ def mode_effect(sig, cd, p: Isi, rms: float = 0.20) -> tuple[list[dict], dict]:
 
 
 # --------------------------------------------------------------------------
+# Sección 9 (D3.1g): recursos contra la CD de tres opciones (estimación, sin síntesis)
+# --------------------------------------------------------------------------
+P_IF = 12  # muestras complejas por ciclo y por polarización (decisión 38)
+N_POL = 2
+CD_DESIGN = 200  # ps/nm: CD máxima del rango (decisión 35); el hardware se dimensiona para ella
+DEVICE = u.ub.DEVICE  # XCZU48DR: 4272 DSP, 425 280 LUT, 850 560 FF
+CRIT_DSP = u.ub.CRIT["DSP"]  # 80 %: criterio práctico de diseño de E9, no del fabricante
+OPTIONS_9 = ("1 · fusión (CD + ISI en frecuencia)", "2 · CD en frecuencia + ISI en el tiempo", "3 · CD e ISI en el tiempo")
+
+
+def fir_cd_dsp(K: int, P: int = P_IF, n_pol: int = N_POL) -> int:
+    """DSP de la CD como FIR complejo simétrico (S = 0) en el tiempo: fórmula (B) de E4.
+
+    DSP = n_pol · P · ⌈K/2⌉ · 3 (⌈K/2⌉ multiplicadores complejos por muestra, por la
+    simetría de los coeficientes; 3 DSP por multiplicador complejo, como ``cmul3``).
+    """
+    return n_pol * P * (-(-int(K) // 2)) * 3
+
+
+def k_fir_e3(path: Path) -> dict[float, dict[float, int]]:
+    """K mínimo del FIR (B) para cada CD y tolerancia, leído de T-E3b del notebook 09 (S = 0).
+
+    Devuelve {CD ps/nm: {1e-2: K, 1e-3: K}}. E3 usa el escenario vigente (60 GBd, 1,2 sps,
+    72 GS/s); los K no se recalculan.
+    """
+    out = {}
+    for r in read_csv(path):
+        if float(r["S"]) != 0.0:
+            continue
+        out[float(r["CD ps/nm"])] = {1e-2: int(r["K (B) 0.01"]), 1e-3: int(r["K (B) 0.001"])}
+    return out
+
+
+def resources_e21(path_totals: Path, path_t118: Path) -> dict[str, dict[str, int]]:
+    """DSP, LUT y FF de la CD (128, 32) con 2 polarizaciones, de la ISI y de las opciones 1 y 2.
+
+    De E21 (``T-E21d_totales.csv``: "CD (2 pol.)", "ISI", "CD + ISI separadas") y de T-11.8
+    ("F+CD fusionadas", que es la CD sola: la fusión usa el hardware de la CD). Sin recalcular.
+    """
+    tot = {r["bloque"]: r for r in read_csv(path_totals)}
+    t8 = {r["opción"]: r for r in read_csv(path_t118)}
+    get = lambda r: {k: int(round(float(r[k]))) for k in ("DSP", "LUT", "FF")}
+    res = {"CD": get(tot["CD (2 pol.)"]), "ISI": get(tot["ISI"]),
+           "sep": get(tot["CD + ISI separadas"]), "fus": get(t8["F+CD fusionadas"])}
+    assert res["fus"] == res["CD"], "la fusión tiene que ser el hardware de la CD sola"
+    assert all(res["sep"][k] == res["CD"][k] + res["ISI"][k] for k in res["sep"])
+    return res
+
+
+def dsp_options(cd: float, kfir: dict, res: dict) -> dict:
+    """DSP de las tres opciones a una CD de la grilla de E3 (la 3, con las dos tolerancias)."""
+    k = kfir[float(cd)]
+    return {"1": res["fus"]["DSP"], "2": res["sep"]["DSP"],
+            "3 1e-2": fir_cd_dsp(k[1e-2]) + res["ISI"]["DSP"],
+            "3 1e-3": fir_cd_dsp(k[1e-3]) + res["ISI"]["DSP"]}
+
+
+def first_cd_above(grid, kfir: dict, res: dict, key: str, ref: str):
+    """Primera CD de la grilla en la que la opción ``key`` cuesta más DSP que ``ref`` (None si nunca)."""
+    for cd in grid:
+        d = dsp_options(cd, kfir, res)
+        if d[key] > d[ref]:
+            return cd
+    return None
+
+
+# --------------------------------------------------------------------------
 # Salidas
 # --------------------------------------------------------------------------
 def save_fig(fig, name: str) -> None:

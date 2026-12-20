@@ -1,0 +1,4 @@
+opción,DSP,% DSP,LUT,% LUT,FF,% FF,fuente / nota
+1 · fusión (CD + ISI en frecuencia),492,11.5,28251,6.6,50758,6.0,"E21 / T-11.8: la CD (128, 32) sola; H̄ = H_CD · H_ISI"
+2 · CD en frecuencia + ISI en el tiempo,708,16.6,46770,11.0,73931,8.7,"E21 (T-E21d): CD (128, 32) + ISI (FIR K = 12, FFA)"
+3 · CD e ISI en el tiempo,792,18.5,,,,,"CD: FIR K = 15, 576 DSP (fórmula (B) de E4); ISI: 216 DSP, 18519 LUT, 23173 FF (E21). LUT y FF vacías: no hay un modelo calibrado del FIR complejo de la CD"

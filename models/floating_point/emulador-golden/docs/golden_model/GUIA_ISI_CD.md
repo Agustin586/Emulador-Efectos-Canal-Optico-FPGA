@@ -1127,6 +1127,16 @@ jupyter nbconvert --to notebook --execute --inplace notebooks/02_isi_generica.ip
 - **Resultados (T-11.2):** EVM de la referencia 25,5 % (gaussiano), 28,7 % (Bessel) y 44,1 % (Butterworth), contra 10,1; 10,0 y 17,0 % con B = 0,5: el ojo cerrado es el efecto emulado. T y F la reproducen con |ΔEVM F − T| ≤ 0,011 puntos (Bessel; criterio 0,1).
 - **Listo cuando:** la sección 2 corre con G-11.2b, `informe.html` está regenerado y el pytest completo pasa.
 
+**D3.1g · Notebook 11: recursos contra la CD (fusión, CD en frecuencia + ISI en el tiempo, CD e ISI en el tiempo)** (sección 9 del notebook 11; `fir_cd_dsp`, `k_fir_e3`, `resources_e21`, `dsp_options` y `first_cd_above` en `utils_11.py`; test nuevo `studies/isi_cd/tests/test_d31g_utils11.py`; solo flotante; sin cambios en el núcleo ni en archivos compartidos; sin Vivado)
+- **Pregunta:** la G-E4 del notebook 09 (DSP contra CD acumulada, con P = 48) llevada al escenario vigente: P = 12 muestras complejas por ciclo y por polarización, FFT de 16 carriles, 2 polarizaciones, XCZU48DR (decisión 38). **Estimación por fórmula y conteo, no síntesis.**
+- **Opciones:** (1) fusión, CD + ISI en frecuencia con (128, 32) (A de D3.1): recursos de la CD sola de E21 / T-11.8 (T-E21d no tiene una fila "fusionadas"). (2) CD en frecuencia + ISI en el tiempo (B de D3.1): T-E21d, "CD + ISI separadas". (3) CD e ISI en el tiempo: la CD como FIR complejo simétrico con la fórmula (B) de E4, DSP = 2·P·⌈K/2⌉·3 con P = 12, más el bloque ISI de E21 (T-E21c). **K de cada CD:** de T-E3b del notebook 09 (S = 0). E3 se midió con el escenario vigente (60 GBd, 1,2 sps, 72 GS/s), así que no se recalculó. **Control:** con P = 12, los DSP del FIR son exactamente 1/4 de T-E4 (P = 48), en las 14 CD y con las dos tolerancias (assert en el notebook y en el test).
+- **Resultados (T-11.9a, T-11.9b, G-11.9_dsp_vs_cd):**
+  - Punto de diseño (200 ps/nm, NRMSE ≤ 1e-2; el hardware se dimensiona para la CD máxima del rango, decisión 35): 1 = 492 DSP (11,5 %), 28 251 LUT, 50 758 FF; 2 = 708 DSP (16,6 %), 46 770 LUT, 73 931 FF; 3 = 792 DSP (18,5 %; FIR K = 15: 576 DSP + ISI 216). La fusión ahorra 216 DSP (30,5 %) contra la 2 y 300 DSP (37,9 %) contra la 3. **LUT y FF de la 3 quedan vacíos:** E9 no calibra un FIR complejo para la CD y no se estimó de nuevo (como mínimo, las 18 519 LUT y 23 173 FF del bloque ISI).
+  - Cruces, en la grilla de E3, con 1e-2: la 3 cuesta más que la 1 desde 25 ps/nm y más que la 2 desde 150 ps/nm. Con 1e-3 (referencia): desde 5 y desde 25 ps/nm. A 800 ps/nm la 3 pide 1656 DSP (38,8 %) con 1e-2 y 2376 (55,6 %) con 1e-3.
+  - Alcance con NRMSE ≤ 1e-2 (T-11.3c): 2 hasta 570 ps/nm (CD sola con (128, 32)); 1 hasta 643 ps/nm en el peor perfil fusionado (Bessel 0,5), y 570 en el modo *CD sola*; 3 en toda la grilla (K = 39 a 800 ps/nm). Las tres cumplen en el rango nominal.
+- **Para el equipo:** una línea con el ahorro de la fusión en el punto de diseño, sin decidir (la decisión 37 sigue como propuesta).
+- **Listo cuando:** la sección 9 corre, `informe.html` está regenerado y el pytest completo pasa.
+
 **D3.4 · Decisión 34 como regla de margen de pico** (decidida por Wanda, 2026-12-06; solo flotante; sin cambios en el núcleo ni en archivos compartidos)
 - **Decisión:** la 42 fija el nivel de la interfaz (RMS 0,20 por componente a la entrada de cada bloque); la 34 pasa a ser regla de margen: pico por componente ≤ 0,95 a la salida de cada bloque, en todo su rango, con ese nivel a la entrada. Si un bloque no la cumple, se informa y se decide. El pico 0,95 de los tests de `emulador-fixed` queda como estímulo de estrés de la aritmética (solo cambiaron sus docstrings).
 - **Verificación** (señal común X e Y, RMS 0,20, pico de entrada 0,5583; `ChromaticDispersion` (128, 32) e `ISI` en modo hardware; cascada con 200 ps/nm y con la esquina de mayor CD, en los dos órdenes, de la que se informa el peor):
@@ -1334,6 +1344,7 @@ Cada casilla es una tarea atómica: un commit y un push (ver §3.0). Se marca en
 - [x] D3.1d · G-11.1: respuesta al impulso en dB y alineada en el pico (colas visibles; energía fuera de los 33 lags en cada panel)
 - [x] D3.1e · Notebook 11: constelación y ojo con B = 0,3·Rs (G-11.2b; el ojo cerrado es el efecto emulado; |ΔEVM F − T| ≤ 0,011 puntos)
 - [x] D3.1f · G-11.2b sin la diferencia de las salidas (fila y tabla T-11.2b quitadas)
+- [x] D3.1g · Notebook 11: recursos contra la CD (sección 9, G-11.9, T-11.9a/b; estimación): a 200 ps/nm, fusión 492 DSP, CD en frecuencia + ISI en el tiempo 708, CD e ISI en el tiempo 792
 - [ ] Etapa de punto fijo: mover `fixed_out`, `radix_fixed` y `golden_fixed` de `studies/isi_cd/notebooks/utils_10.py` a `emulador-fixed` (con el test de la decisión 42)
 - [x] D3.2k · E20.4 y E20.7 sin compensador: EVM contra la CD ideal (criterio 4 de la decisión 43), tabla con 6 decimales; las 7 (L, V) son equivalentes
 - [x] D3.2j · Notebook 10 como fuente (se edita directamente); utils de punto fijo de `utils_10` documentadas
