@@ -1133,7 +1133,7 @@ jupyter nbconvert --to notebook --execute --inplace notebooks/02_isi_generica.ip
 - **Resultados (T-11.9a, T-11.9b, G-11.9_dsp_vs_cd):**
   - Punto de diseño (200 ps/nm, NRMSE ≤ 1e-2; el hardware se dimensiona para la CD máxima del rango, decisión 35): 1 = 492 DSP (11,5 %), 28 251 LUT, 50 758 FF; 2 = 708 DSP (16,6 %), 46 770 LUT, 73 931 FF; 3 = 792 DSP (18,5 %; FIR K = 15: 576 DSP + ISI 216). La fusión ahorra 216 DSP (30,5 %) contra la 2 y 300 DSP (37,9 %) contra la 3. **LUT y FF de la 3 quedan vacíos:** E9 no calibra un FIR complejo para la CD y no se estimó de nuevo (como mínimo, las 18 519 LUT y 23 173 FF del bloque ISI).
   - Cruces, en la grilla de E3, con 1e-2: la 3 cuesta más que la 1 desde 25 ps/nm y más que la 2 desde 150 ps/nm. Con 1e-3 (referencia): desde 5 y desde 25 ps/nm. A 800 ps/nm la 3 pide 1656 DSP (38,8 %) con 1e-2 y 2376 (55,6 %) con 1e-3.
-  - Alcance con NRMSE ≤ 1e-2 (T-11.3c): 2 hasta 570 ps/nm (CD sola con (128, 32)); 1 hasta 643 ps/nm en el peor perfil fusionado (Bessel 0,5), y 570 en el modo *CD sola*; 3 en toda la grilla (K = 39 a 800 ps/nm). Las tres cumplen en el rango nominal.
+  - Alcance con NRMSE ≤ 1e-2 (T-11.3c): 2 hasta 570 ps/nm (CD sola con (128, 32)); 1 hasta 643 ps/nm en el peor perfil fusionado (Bessel 0,5), y 570 en el modo *CD sola*; 3 en toda la grilla (K = 39 a 800 ps/nm). Las tres cumplen en el rango nominal. (**Quitado en D3.1j**: el notebook ya no calcula el alcance; la observación (c) informa el error en el rango nominal.)
 - **Para el equipo:** una línea con el ahorro de la fusión en el punto de diseño, sin decidir (la decisión 37 sigue como propuesta).
 - **Listo cuando:** la sección 9 corre, `informe.html` está regenerado y el pytest completo pasa.
 
@@ -1155,6 +1155,15 @@ jupyter nbconvert --to notebook --execute --inplace notebooks/02_isi_generica.ip
   - El error que queda con la fusión está sobre todo en banda (42–67 % en 0–25 GHz): es el error del perfil, que baja más lento que el de la CD al crecer L y V. La ventaja **no** vale en todas las configuraciones: Bessel da más error que la CD sola desde (256, 64), y Butterworth con (384, 192) y (512, 128). Con (128, 32) gana en los tres perfiles (assert en el notebook), y todos los casos cumplen 1e-2.
   - Se corrigió la observación de la sección 3, que decía que la fusión daba menos error "en todas las configuraciones".
 - **Listo cuando:** la sección 3 corre con la nota, `informe.html` está regenerado y el pytest completo pasa.
+
+**D3.1j · Notebook 11: sin el barrido de alcance en CD** (pedido de Wanda, 2026-12-26: el rango quedó fijo en 0 a 200 ps/nm, decisión 35; solo flotante; sin cambios en `utils_11.py`, en el núcleo ni en archivos compartidos)
+- **Se quitó:** la medición (c) de la sección 3, que buscaba hasta qué CD cumple NRMSE ≤ 1e-2 cada configuración y perfil, junto con la CD máxima de `cd_os_check`. También se borró `T-11.3c_cd_maxima.csv`. La letra (d) de la pendiente y del ensanchamiento no cambia, para que T-11.3d y G-11.3 mantengan su nombre.
+- **Lo que dependía del barrido:**
+  - Observación de la sección 3: sale el ítem del alcance y de la excepción (64, 16) con Bessel 0,5.
+  - Sección 9: T-11.9a pierde las columnas "1 cumple 1e-2" y "2 cumple 1e-2". En G-11.9, las opciones 1 y 2 son rectas en todo el eje ("no depende de la CD"), sin marca de alcance. La observación (c) ahora informa el error en el rango nominal: opción 1, peor 4,25e-3 (T-11.3a); opción 2, 2,51e-3 a 200 ps/nm (T-11.3b); opción 3, K = 15 a 200 ps/nm.
+  - "Para el equipo": con (128, 32) la fusión cumple 1e-2 en todo el rango, sin la cifra de alcance.
+- **Tiempo:** el barrido tardaba ~52 s (`meta.json` de D3.1h).
+- **Listo cuando:** el notebook corre, `informe.html` está regenerado y el pytest completo pasa.
 
 **D3.4 · Decisión 34 como regla de margen de pico** (decidida por Wanda, 2026-12-06; solo flotante; sin cambios en el núcleo ni en archivos compartidos)
 - **Decisión:** la 42 fija el nivel de la interfaz (RMS 0,20 por componente a la entrada de cada bloque); la 34 pasa a ser regla de margen: pico por componente ≤ 0,95 a la salida de cada bloque, en todo su rango, con ese nivel a la entrada. Si un bloque no la cumple, se informa y se decide. El pico 0,95 de los tests de `emulador-fixed` queda como estímulo de estrés de la aritmética (solo cambiaron sus docstrings).
@@ -1366,6 +1375,7 @@ Cada casilla es una tarea atómica: un commit y un push (ver §3.0). Se marca en
 - [x] D3.1g · Notebook 11: recursos contra la CD (sección 9, G-11.9, T-11.9a/b; estimación): a 200 ps/nm, fusión 492 DSP, CD en frecuencia + ISI en el tiempo 708, CD e ISI en el tiempo 792
 - [x] D3.1h · Notebook 11: G-E9a con la configuración vigente (sección 9b, G-11.9b, T-11.9c; estimación): con P = 12 la fusión ahorra 216 DSP y 18 519 LUT, y las dos opciones quedan muy por debajo de los criterios de diseño
 - [x] D3.1i · Notebook 11: por qué la fusión da menos error que la CD sola (nota en la sección 3, T-11.3b2): el 82 % del error de la CD sola está fuera de banda y la ISI lo atenúa; con (128, 32) gana en los tres perfiles, pero no en todas las configuraciones
+- [x] D3.1j · Notebook 11: sin el barrido de alcance en CD (sección 3c, T-11.3c); la sección 9 informa el error en el rango nominal de 0 a 200 ps/nm
 - [ ] Etapa de punto fijo: mover `fixed_out`, `radix_fixed` y `golden_fixed` de `studies/isi_cd/notebooks/utils_10.py` a `emulador-fixed` (con el test de la decisión 42)
 - [x] D3.2k · E20.4 y E20.7 sin compensador: EVM contra la CD ideal (criterio 4 de la decisión 43), tabla con 6 decimales; las 7 (L, V) son equivalentes
 - [x] D3.2j · Notebook 10 como fuente (se edita directamente); utils de punto fijo de `utils_10` documentadas
