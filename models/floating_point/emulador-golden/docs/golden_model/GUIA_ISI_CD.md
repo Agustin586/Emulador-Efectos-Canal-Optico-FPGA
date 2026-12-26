@@ -1146,6 +1146,16 @@ jupyter nbconvert --to notebook --execute --inplace notebooks/02_isi_generica.ip
   - Con P = 12 las dos opciones quedan muy por debajo de los criterios de diseño. Con P = 96 las separadas no entran (106,7 % de DSP) y la fusión sí (66,3 % de DSP, 37,9 % de LUT); con P = 192 no entra ninguna (fusionadas 132,6 % de DSP).
 - **Listo cuando:** la sección 9b corre, `informe.html` está regenerado y el pytest completo pasa.
 
+**D3.1i · Notebook 11: por qué la fusión da menos error que la CD sola** (sección 3 del notebook 11, celda nueva después de la tabla b; tabla T-11.3b2; solo flotante; sin cambios en `utils_11.py`, en el núcleo ni en archivos compartidos)
+- **Pregunta:** con (128, 32), a 200 ps/nm y B = 0,3·R<sub>s</sub>, la fusión da menos NRMSE que la CD sola con los tres perfiles (T-11.3b). ¿Por qué? ¿Pasa en todas las configuraciones?
+- **Medición (T-11.3b2_error_por_banda):** espectro del error con (128, 32), 200 ps/nm y B = 0,3·R<sub>s</sub>, en las primeras 32 768 muestras de X e Y: % de la energía en 0–25, 25–33 y 33–36 GHz, error absoluto respecto de la CD sola, norma de la referencia y |H<sub>ISI</sub>| en 34,5 GHz.
+- **Resultados:**
+  - Con la CD sola, el 81,7 % de la energía del error cae en |f| > 33 GHz, donde la señal tiene el 0,003 % de la suya. Es la parte de h̄ con mayor retardo de grupo, que no entra en los V + 1 coeficientes.
+  - La fusión multiplica H̄ por H<sub>ISI</sub>, que es pasa-bajos: |H<sub>ISI</sub>| en 34,5 GHz es 0,10–0,39. El error absoluto queda en 0,35 (gaussiano y Butterworth) y 0,82 (Bessel) veces el de la CD sola. La referencia con ISI tiene un 8–9 % más de norma, que explica una parte menor.
+  - El error que queda con la fusión está sobre todo en banda (42–67 % en 0–25 GHz): es el error del perfil, que baja más lento que el de la CD al crecer L y V. La ventaja **no** vale en todas las configuraciones: Bessel da más error que la CD sola desde (256, 64), y Butterworth con (384, 192) y (512, 128). Con (128, 32) gana en los tres perfiles (assert en el notebook), y todos los casos cumplen 1e-2.
+  - Se corrigió la observación de la sección 3, que decía que la fusión daba menos error "en todas las configuraciones".
+- **Listo cuando:** la sección 3 corre con la nota, `informe.html` está regenerado y el pytest completo pasa.
+
 **D3.4 · Decisión 34 como regla de margen de pico** (decidida por Wanda, 2026-12-06; solo flotante; sin cambios en el núcleo ni en archivos compartidos)
 - **Decisión:** la 42 fija el nivel de la interfaz (RMS 0,20 por componente a la entrada de cada bloque); la 34 pasa a ser regla de margen: pico por componente ≤ 0,95 a la salida de cada bloque, en todo su rango, con ese nivel a la entrada. Si un bloque no la cumple, se informa y se decide. El pico 0,95 de los tests de `emulador-fixed` queda como estímulo de estrés de la aritmética (solo cambiaron sus docstrings).
 - **Verificación** (señal común X e Y, RMS 0,20, pico de entrada 0,5583; `ChromaticDispersion` (128, 32) e `ISI` en modo hardware; cascada con 200 ps/nm y con la esquina de mayor CD, en los dos órdenes, de la que se informa el peor):
@@ -1355,6 +1365,7 @@ Cada casilla es una tarea atómica: un commit y un push (ver §3.0). Se marca en
 - [x] D3.1f · G-11.2b sin la diferencia de las salidas (fila y tabla T-11.2b quitadas)
 - [x] D3.1g · Notebook 11: recursos contra la CD (sección 9, G-11.9, T-11.9a/b; estimación): a 200 ps/nm, fusión 492 DSP, CD en frecuencia + ISI en el tiempo 708, CD e ISI en el tiempo 792
 - [x] D3.1h · Notebook 11: G-E9a con la configuración vigente (sección 9b, G-11.9b, T-11.9c; estimación): con P = 12 la fusión ahorra 216 DSP y 18 519 LUT, y las dos opciones quedan muy por debajo de los criterios de diseño
+- [x] D3.1i · Notebook 11: por qué la fusión da menos error que la CD sola (nota en la sección 3, T-11.3b2): el 82 % del error de la CD sola está fuera de banda y la ISI lo atenúa; con (128, 32) gana en los tres perfiles, pero no en todas las configuraciones
 - [ ] Etapa de punto fijo: mover `fixed_out`, `radix_fixed` y `golden_fixed` de `studies/isi_cd/notebooks/utils_10.py` a `emulador-fixed` (con el test de la decisión 42)
 - [x] D3.2k · E20.4 y E20.7 sin compensador: EVM contra la CD ideal (criterio 4 de la decisión 43), tabla con 6 decimales; las 7 (L, V) son equivalentes
 - [x] D3.2j · Notebook 10 como fuente (se edita directamente); utils de punto fijo de `utils_10` documentadas

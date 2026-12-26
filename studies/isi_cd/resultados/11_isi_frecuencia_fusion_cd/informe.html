@@ -8680,7 +8680,7 @@ a.anchor-link {
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="application/vnd.jupyter.stderr" tabindex="0">
-<pre>/tmp/ipykernel_911075/892667077.py:15: UserWarning: The figure layout has changed to tight
+<pre>/tmp/ipykernel_52043/892667077.py:15: UserWarning: The figure layout has changed to tight
   fig.tight_layout()
 </pre>
 </div>
@@ -8835,6 +8835,7 @@ a.anchor-link {
 <ul>
 <li>(a) F+CD contra la referencia con (128, 32) en todos los perfiles y CD (y T+CD, CD → T, como comparación);</li>
 <li>(b) peor caso, 200 ps/nm y B = 0,3·R<sub>s</sub>, con las 7 configuraciones de E20;</li>
+<li>(b2) por qué la fusión da menos error que la CD sola con (128, 32): cómo se reparte el error en frecuencia, y en qué configuraciones no pasa;</li>
 <li>(c) hasta qué CD cumple NRMSE ≤ 1e-2 cada configuración con cada perfil (B = 0,3 y 0,5·R<sub>s</sub>), junto con la CD máxima que admite <code>cd_os_check</code> (R ≤ V);</li>
 <li>(d) error de la pendiente de τ(f) y del ensanchamiento promedio de un pulso aislado, como en E20, con la CD sola y con la ISI fusionada.</li>
 </ul>
@@ -9067,12 +9068,117 @@ a.anchor-link {
 </div>
 </div>
 </div>
-</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=15">
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=d31i-nota-3b">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
 <div class="jp-InputPrompt jp-InputArea-prompt">In [13]:</div>
+<div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="cm-editor cm-s-jupyter">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">t</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">perf_counter</span><span class="p">()</span>
+<span class="c1"># D3.1i: dónde está el error de la CD sola y cuánto queda con la fusión; (128, 32), 200 ps/nm, B = 0,3·Rs</span>
+<span class="n">XB</span> <span class="o">=</span> <span class="n">X</span><span class="p">[:,</span> <span class="p">:</span><span class="mi">32768</span><span class="p">]</span>  <span class="c1"># tramo de la señal común, para el espectro del error (el NRMSE cambia en la tercera cifra)</span>
+<span class="n">fB</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">fft</span><span class="o">.</span><span class="n">fftfreq</span><span class="p">(</span><span class="n">XB</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">],</span> <span class="mi">1</span> <span class="o">/</span> <span class="n">u</span><span class="o">.</span><span class="n">FS</span><span class="p">)</span>
+<span class="n">BANDS</span> <span class="o">=</span> <span class="p">[(</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">25e9</span><span class="p">,</span> <span class="s2">"0–25 GHz"</span><span class="p">),</span> <span class="p">(</span><span class="mf">25e9</span><span class="p">,</span> <span class="n">u</span><span class="o">.</span><span class="n">BAND</span><span class="p">,</span> <span class="s2">"25–33 GHz"</span><span class="p">),</span> <span class="p">(</span><span class="n">u</span><span class="o">.</span><span class="n">BAND</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">inf</span><span class="p">,</span> <span class="s2">"33–36 GHz"</span><span class="p">)]</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">band_share</span><span class="p">(</span><span class="n">e</span><span class="p">):</span>
+    <span class="c1"># % de la energía de e en cada banda de |f|</span>
+    <span class="n">S</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">fft</span><span class="o">.</span><span class="n">fft</span><span class="p">(</span><span class="n">e</span><span class="p">,</span> <span class="n">axis</span><span class="o">=-</span><span class="mi">1</span><span class="p">))</span> <span class="o">**</span> <span class="mi">2</span>
+    <span class="k">return</span> <span class="p">{</span><span class="n">nm</span><span class="p">:</span> <span class="mi">100</span> <span class="o">*</span> <span class="n">S</span><span class="p">[:,</span> <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">fB</span><span class="p">)</span> <span class="o">&gt;=</span> <span class="n">lo</span><span class="p">)</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">fB</span><span class="p">)</span> <span class="o">&lt;</span> <span class="n">hi</span><span class="p">)]</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span> <span class="o">/</span> <span class="n">S</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span> <span class="k">for</span> <span class="n">lo</span><span class="p">,</span> <span class="n">hi</span><span class="p">,</span> <span class="n">nm</span> <span class="ow">in</span> <span class="n">BANDS</span><span class="p">}</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">norm_in</span><span class="p">(</span><span class="n">a</span><span class="p">):</span>
+    <span class="c1"># norma sin EDGE muestras por borde, como el NRMSE</span>
+    <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">a</span><span class="p">[</span><span class="o">...</span><span class="p">,</span> <span class="n">w</span><span class="o">.</span><span class="n">EDGE</span><span class="p">:</span><span class="o">-</span><span class="n">w</span><span class="o">.</span><span class="n">EDGE</span><span class="p">])</span>
+
+
+<span class="n">r0</span> <span class="o">=</span> <span class="n">u</span><span class="o">.</span><span class="n">ref</span><span class="p">(</span><span class="n">XB</span><span class="p">,</span> <span class="n">CD200</span><span class="p">)</span>
+<span class="n">e0</span> <span class="o">=</span> <span class="n">w</span><span class="o">.</span><span class="n">os_apply</span><span class="p">(</span><span class="n">XB</span><span class="p">,</span> <span class="n">w</span><span class="o">.</span><span class="n">hbar_cd</span><span class="p">(</span><span class="n">w</span><span class="o">.</span><span class="n">L0</span><span class="p">,</span> <span class="n">w</span><span class="o">.</span><span class="n">V0</span><span class="p">,</span> <span class="n">CD200</span><span class="p">),</span> <span class="n">w</span><span class="o">.</span><span class="n">V0</span><span class="p">)</span> <span class="o">-</span> <span class="n">r0</span>
+<span class="n">S3B2</span> <span class="o">=</span> <span class="p">[{</span><span class="s2">"caso"</span><span class="p">:</span> <span class="s2">"señal (energía)"</span><span class="p">,</span> <span class="o">**</span><span class="n">band_share</span><span class="p">(</span><span class="n">XB</span><span class="p">)},</span>
+        <span class="p">{</span><span class="s2">"caso"</span><span class="p">:</span> <span class="s2">"CD sola"</span><span class="p">,</span> <span class="s2">"NRMSE"</span><span class="p">:</span> <span class="n">w</span><span class="o">.</span><span class="n">err</span><span class="p">(</span><span class="n">e0</span> <span class="o">+</span> <span class="n">r0</span><span class="p">,</span> <span class="n">r0</span><span class="p">),</span> <span class="s2">"error / CD sola"</span><span class="p">:</span> <span class="mf">1.0</span><span class="p">,</span> <span class="s2">"referencia / CD sola"</span><span class="p">:</span> <span class="mf">1.0</span><span class="p">,</span> <span class="o">**</span><span class="n">band_share</span><span class="p">(</span><span class="n">e0</span><span class="p">)}]</span>
+<span class="k">for</span> <span class="n">kind</span> <span class="ow">in</span> <span class="n">w</span><span class="o">.</span><span class="n">PROFILES</span><span class="p">:</span>
+    <span class="n">p</span> <span class="o">=</span> <span class="n">w</span><span class="o">.</span><span class="n">make_isi</span><span class="p">(</span><span class="n">kind</span><span class="p">,</span> <span class="mf">0.3</span><span class="p">)</span>
+    <span class="n">r</span> <span class="o">=</span> <span class="n">w</span><span class="o">.</span><span class="n">ref_cd_isi</span><span class="p">(</span><span class="n">XB</span><span class="p">,</span> <span class="n">p</span><span class="p">,</span> <span class="n">CD200</span><span class="p">)</span>
+    <span class="n">e</span> <span class="o">=</span> <span class="n">w</span><span class="o">.</span><span class="n">fused</span><span class="p">(</span><span class="n">XB</span><span class="p">,</span> <span class="n">p</span><span class="p">,</span> <span class="n">CD200</span><span class="p">)</span> <span class="o">-</span> <span class="n">r</span>
+    <span class="n">S3B2</span><span class="o">.</span><span class="n">append</span><span class="p">({</span><span class="s2">"caso"</span><span class="p">:</span> <span class="n">w</span><span class="o">.</span><span class="n">NAMES</span><span class="p">[</span><span class="n">kind</span><span class="p">],</span> <span class="s2">"NRMSE"</span><span class="p">:</span> <span class="n">w</span><span class="o">.</span><span class="n">err</span><span class="p">(</span><span class="n">e</span> <span class="o">+</span> <span class="n">r</span><span class="p">,</span> <span class="n">r</span><span class="p">),</span> <span class="s2">"error / CD sola"</span><span class="p">:</span> <span class="n">norm_in</span><span class="p">(</span><span class="n">e</span><span class="p">)</span> <span class="o">/</span> <span class="n">norm_in</span><span class="p">(</span><span class="n">e0</span><span class="p">),</span>
+                 <span class="s2">"referencia / CD sola"</span><span class="p">:</span> <span class="n">norm_in</span><span class="p">(</span><span class="n">r</span><span class="p">)</span> <span class="o">/</span> <span class="n">norm_in</span><span class="p">(</span><span class="n">r0</span><span class="p">),</span> <span class="s2">"|H_ISI| en 34,5 GHz"</span><span class="p">:</span> <span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">w</span><span class="o">.</span><span class="n">H_isi</span><span class="p">(</span><span class="n">p</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mf">34.5e9</span><span class="p">])))[</span><span class="mi">0</span><span class="p">]),</span>
+                 <span class="o">**</span><span class="n">band_share</span><span class="p">(</span><span class="n">e</span><span class="p">)})</span>
+<span class="n">w</span><span class="o">.</span><span class="n">save_csv</span><span class="p">(</span><span class="n">S3B2</span><span class="p">,</span> <span class="s2">"T-11.3b2_error_por_banda"</span><span class="p">)</span>
+<span class="n">display</span><span class="p">(</span><span class="n">Markdown</span><span class="p">(</span><span class="s2">"(128, 32), 200 ps/nm, B = 0,3·Rs, primeras 32 768 muestras de X e Y. Columnas de banda: </span><span class="si">% d</span><span class="s2">e la energía del error "</span>
+                 <span class="s2">"(de la señal, en la primera fila) en cada rango de |f|; la banda de la señal llega a (1 + β)·Rs/2 = 33 GHz."</span><span class="p">))</span>
+<span class="n">show</span><span class="p">(</span><span class="n">S3B2</span><span class="p">,</span> <span class="p">[</span><span class="s2">"caso"</span><span class="p">,</span> <span class="s2">"NRMSE"</span><span class="p">,</span> <span class="s2">"error / CD sola"</span><span class="p">,</span> <span class="s2">"referencia / CD sola"</span><span class="p">,</span> <span class="s2">"|H_ISI| en 34,5 GHz"</span><span class="p">]</span> <span class="o">+</span> <span class="p">[</span><span class="n">nm</span> <span class="k">for</span> <span class="o">*</span><span class="n">_</span><span class="p">,</span> <span class="n">nm</span> <span class="ow">in</span> <span class="n">BANDS</span><span class="p">])</span>
+
+<span class="n">prof</span> <span class="o">=</span> <span class="n">S3B2</span><span class="p">[</span><span class="mi">2</span><span class="p">:]</span>
+<span class="n">row128</span> <span class="o">=</span> <span class="nb">next</span><span class="p">(</span><span class="n">r</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">S3B</span> <span class="k">if</span> <span class="n">r</span><span class="p">[</span><span class="s2">"(L, V)"</span><span class="p">]</span> <span class="o">==</span> <span class="sa">f</span><span class="s2">"(</span><span class="si">{</span><span class="n">w</span><span class="o">.</span><span class="n">L0</span><span class="si">}</span><span class="s2">, </span><span class="si">{</span><span class="n">w</span><span class="o">.</span><span class="n">V0</span><span class="si">}</span><span class="s2">)"</span><span class="p">)</span>
+<span class="k">assert</span> <span class="nb">all</span><span class="p">(</span><span class="n">row128</span><span class="p">[</span><span class="n">w</span><span class="o">.</span><span class="n">NAMES</span><span class="p">[</span><span class="n">k</span><span class="p">]]</span> <span class="o">&lt;</span> <span class="n">row128</span><span class="p">[</span><span class="s2">"CD sola"</span><span class="p">]</span> <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="n">w</span><span class="o">.</span><span class="n">PROFILES</span><span class="p">)</span>  <span class="c1"># con (128, 32) la fusión gana en los tres perfiles</span>
+<span class="n">WORSE</span> <span class="o">=</span> <span class="p">[(</span><span class="n">r</span><span class="p">[</span><span class="s2">"(L, V)"</span><span class="p">],</span> <span class="n">w</span><span class="o">.</span><span class="n">NAMES</span><span class="p">[</span><span class="n">k</span><span class="p">],</span> <span class="n">r</span><span class="p">[</span><span class="n">w</span><span class="o">.</span><span class="n">NAMES</span><span class="p">[</span><span class="n">k</span><span class="p">]],</span> <span class="n">r</span><span class="p">[</span><span class="s2">"CD sola"</span><span class="p">])</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">S3B</span> <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="n">w</span><span class="o">.</span><span class="n">PROFILES</span> <span class="k">if</span> <span class="n">r</span><span class="p">[</span><span class="n">w</span><span class="o">.</span><span class="n">NAMES</span><span class="p">[</span><span class="n">k</span><span class="p">]]</span> <span class="o">&gt;</span> <span class="n">r</span><span class="p">[</span><span class="s2">"CD sola"</span><span class="p">]]</span>
+<span class="n">lv_worse</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">({</span><span class="n">lv</span> <span class="k">for</span> <span class="n">lv</span><span class="p">,</span> <span class="o">*</span><span class="n">_</span> <span class="ow">in</span> <span class="n">WORSE</span><span class="p">},</span> <span class="n">key</span><span class="o">=</span><span class="k">lambda</span> <span class="n">s</span><span class="p">:</span> <span class="p">[</span><span class="n">r</span><span class="p">[</span><span class="s2">"(L, V)"</span><span class="p">]</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">S3B</span><span class="p">]</span><span class="o">.</span><span class="n">index</span><span class="p">(</span><span class="n">s</span><span class="p">))</span>
+<span class="n">worse_txt</span> <span class="o">=</span> <span class="s2">"; "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">lv</span><span class="si">}</span><span class="s2">: "</span> <span class="o">+</span> <span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">k</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">n</span><span class="p">(</span><span class="n">v</span><span class="p">)</span><span class="si">}</span><span class="s2"> contra </span><span class="si">{</span><span class="n">n</span><span class="p">(</span><span class="n">c0</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span> <span class="k">for</span> <span class="n">l2</span><span class="p">,</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span><span class="p">,</span> <span class="n">c0</span> <span class="ow">in</span> <span class="n">WORSE</span> <span class="k">if</span> <span class="n">l2</span> <span class="o">==</span> <span class="n">lv</span><span class="p">)</span> <span class="k">for</span> <span class="n">lv</span> <span class="ow">in</span> <span class="n">lv_worse</span><span class="p">)</span>
+<span class="n">obs</span><span class="p">(</span><span class="sa">f</span><span class="s2">"**Dónde está el error de la CD sola:** el </span><span class="si">{</span><span class="n">n</span><span class="p">(</span><span class="n">S3B2</span><span class="p">[</span><span class="mi">1</span><span class="p">][</span><span class="s1">'33–36 GHz'</span><span class="p">],</span><span class="w"> </span><span class="s1">'.1f'</span><span class="p">)</span><span class="si">}</span><span class="s2"> % de su energía cae en |f| &gt; 33 GHz, fuera de la banda "</span>
+    <span class="sa">f</span><span class="s2">"de la señal (que tiene allí el </span><span class="si">{</span><span class="n">n</span><span class="p">(</span><span class="n">S3B2</span><span class="p">[</span><span class="mi">0</span><span class="p">][</span><span class="s1">'33–36 GHz'</span><span class="p">],</span><span class="w"> </span><span class="s1">'.3f'</span><span class="p">)</span><span class="si">}</span><span class="s2"> % de su energía). Es la parte de h̄ con mayor retardo de grupo "</span>
+    <span class="s2">"(|τ| crece con |f|), la que no entra en los V + 1 coeficientes del overlap-save. El NRMSE la cuenta igual, aunque no tenga señal debajo."</span><span class="p">,</span>
+    <span class="sa">f</span><span class="s2">"**Qué cambia la fusión:** H̄ = H&lt;sub&gt;CD&lt;/sub&gt; · H&lt;sub&gt;ISI&lt;/sub&gt; también se multiplica por H&lt;sub&gt;ISI&lt;/sub&gt; en esa zona. Los perfiles son "</span>
+    <span class="sa">f</span><span class="s2">"pasa-bajos (|H&lt;sub&gt;ISI&lt;/sub&gt;| en 34,5 GHz entre </span><span class="si">{</span><span class="n">n</span><span class="p">(</span><span class="nb">min</span><span class="p">(</span><span class="n">r</span><span class="p">[</span><span class="s1">'|H_ISI| en 34,5 GHz'</span><span class="p">]</span><span class="w"> </span><span class="k">for</span><span class="w"> </span><span class="n">r</span><span class="w"> </span><span class="ow">in</span><span class="w"> </span><span class="n">prof</span><span class="p">),</span><span class="w"> </span><span class="s1">'.2f'</span><span class="p">)</span><span class="si">}</span><span class="s2"> y "</span>
+    <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">n</span><span class="p">(</span><span class="nb">max</span><span class="p">(</span><span class="n">r</span><span class="p">[</span><span class="s1">'|H_ISI| en 34,5 GHz'</span><span class="p">]</span><span class="w"> </span><span class="k">for</span><span class="w"> </span><span class="n">r</span><span class="w"> </span><span class="ow">in</span><span class="w"> </span><span class="n">prof</span><span class="p">),</span><span class="w"> </span><span class="s1">'.2f'</span><span class="p">)</span><span class="si">}</span><span class="s2">), así que esa parte del error baja: el error absoluto queda entre "</span>
+    <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">n</span><span class="p">(</span><span class="nb">min</span><span class="p">(</span><span class="n">r</span><span class="p">[</span><span class="s1">'error / CD sola'</span><span class="p">]</span><span class="w"> </span><span class="k">for</span><span class="w"> </span><span class="n">r</span><span class="w"> </span><span class="ow">in</span><span class="w"> </span><span class="n">prof</span><span class="p">),</span><span class="w"> </span><span class="s1">'.2f'</span><span class="p">)</span><span class="si">}</span><span class="s2"> y </span><span class="si">{</span><span class="n">n</span><span class="p">(</span><span class="nb">max</span><span class="p">(</span><span class="n">r</span><span class="p">[</span><span class="s1">'error / CD sola'</span><span class="p">]</span><span class="w"> </span><span class="k">for</span><span class="w"> </span><span class="n">r</span><span class="w"> </span><span class="ow">in</span><span class="w"> </span><span class="n">prof</span><span class="p">),</span><span class="w"> </span><span class="s1">'.2f'</span><span class="p">)</span><span class="si">}</span><span class="s2"> veces el de la CD sola, y la "</span>
+    <span class="sa">f</span><span class="s2">"fracción en |f| &gt; 33 GHz, entre </span><span class="si">{</span><span class="n">n</span><span class="p">(</span><span class="nb">min</span><span class="p">(</span><span class="n">r</span><span class="p">[</span><span class="s1">'33–36 GHz'</span><span class="p">]</span><span class="w"> </span><span class="k">for</span><span class="w"> </span><span class="n">r</span><span class="w"> </span><span class="ow">in</span><span class="w"> </span><span class="n">prof</span><span class="p">),</span><span class="w"> </span><span class="s1">'.0f'</span><span class="p">)</span><span class="si">}</span><span class="s2"> y </span><span class="si">{</span><span class="n">n</span><span class="p">(</span><span class="nb">max</span><span class="p">(</span><span class="n">r</span><span class="p">[</span><span class="s1">'33–36 GHz'</span><span class="p">]</span><span class="w"> </span><span class="k">for</span><span class="w"> </span><span class="n">r</span><span class="w"> </span><span class="ow">in</span><span class="w"> </span><span class="n">prof</span><span class="p">),</span><span class="w"> </span><span class="s1">'.0f'</span><span class="p">)</span><span class="si">}</span><span class="s2"> %. "</span>
+    <span class="sa">f</span><span class="s2">"La referencia con ISI tiene entre </span><span class="si">{</span><span class="n">n</span><span class="p">(</span><span class="mi">100</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="p">(</span><span class="nb">min</span><span class="p">(</span><span class="n">r</span><span class="p">[</span><span class="s1">'referencia / CD sola'</span><span class="p">]</span><span class="w"> </span><span class="k">for</span><span class="w"> </span><span class="n">r</span><span class="w"> </span><span class="ow">in</span><span class="w"> </span><span class="n">prof</span><span class="p">)</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="p">),</span><span class="w"> </span><span class="s1">'.0f'</span><span class="p">)</span><span class="si">}</span><span class="s2"> y "</span>
+    <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">n</span><span class="p">(</span><span class="mi">100</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="p">(</span><span class="nb">max</span><span class="p">(</span><span class="n">r</span><span class="p">[</span><span class="s1">'referencia / CD sola'</span><span class="p">]</span><span class="w"> </span><span class="k">for</span><span class="w"> </span><span class="n">r</span><span class="w"> </span><span class="ow">in</span><span class="w"> </span><span class="n">prof</span><span class="p">)</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="p">),</span><span class="w"> </span><span class="s1">'.0f'</span><span class="p">)</span><span class="si">}</span><span class="s2"> % más de norma (|H&lt;sub&gt;ISI&lt;/sub&gt;| &gt; 1 en el centro de la banda): "</span>
+    <span class="s2">"explica una parte menor de la mejora."</span><span class="p">,</span>
+    <span class="sa">f</span><span class="s2">"**Por qué no en todas las configuraciones:** con la fusión, el error que queda está sobre todo en banda (0–25 GHz: entre "</span>
+    <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">n</span><span class="p">(</span><span class="nb">min</span><span class="p">(</span><span class="n">r</span><span class="p">[</span><span class="s1">'0–25 GHz'</span><span class="p">]</span><span class="w"> </span><span class="k">for</span><span class="w"> </span><span class="n">r</span><span class="w"> </span><span class="ow">in</span><span class="w"> </span><span class="n">prof</span><span class="p">),</span><span class="w"> </span><span class="s1">'.0f'</span><span class="p">)</span><span class="si">}</span><span class="s2"> y </span><span class="si">{</span><span class="n">n</span><span class="p">(</span><span class="nb">max</span><span class="p">(</span><span class="n">r</span><span class="p">[</span><span class="s1">'0–25 GHz'</span><span class="p">]</span><span class="w"> </span><span class="k">for</span><span class="w"> </span><span class="n">r</span><span class="w"> </span><span class="ow">in</span><span class="w"> </span><span class="n">prof</span><span class="p">),</span><span class="w"> </span><span class="s1">'.0f'</span><span class="p">)</span><span class="si">}</span><span class="s2"> %). Es el error del perfil que el "</span>
+    <span class="s2">"overlap-save no aplica bien (sección 1), que baja más lento que el de la CD al crecer L y V. "</span>
+    <span class="o">+</span> <span class="p">(</span><span class="sa">f</span><span class="s2">"Por eso, a 200 ps/nm y B = 0,3·Rs, la fusión da **más** error que la CD sola en </span><span class="si">{</span><span class="n">worse_txt</span><span class="si">}</span><span class="s2">. "</span> <span class="k">if</span> <span class="n">WORSE</span> <span class="k">else</span> <span class="s2">""</span><span class="p">)</span>
+    <span class="o">+</span> <span class="sa">f</span><span class="s2">"Con (</span><span class="si">{</span><span class="n">w</span><span class="o">.</span><span class="n">L0</span><span class="si">}</span><span class="s2">, </span><span class="si">{</span><span class="n">w</span><span class="o">.</span><span class="n">V0</span><span class="si">}</span><span class="s2">) (decisión 38) la fusión da menos error en los tres perfiles. En todos los casos queda dentro de 1e-2."</span><span class="p">)</span>
+<span class="n">tic</span><span class="p">(</span><span class="s2">"3b2"</span><span class="p">,</span> <span class="n">t</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="jp-Cell-outputWrapper">
+<div class="jp-Collapser jp-OutputCollapser jp-Cell-outputCollapser">
+</div>
+<div class="jp-OutputArea jp-Cell-outputArea">
+<div class="jp-OutputArea-child">
+<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
+<div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-OutputArea-output" data-mime-type="text/markdown" tabindex="0">
+<p>(128, 32), 200 ps/nm, B = 0,3·Rs, primeras 32 768 muestras de X e Y. Columnas de banda: % de la energía del error (de la señal, en la primera fila) en cada rango de |f|; la banda de la señal llega a (1 + β)·Rs/2 = 33 GHz.</p>
+</div>
+</div>
+<div class="jp-OutputArea-child">
+<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
+<div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-OutputArea-output" data-mime-type="text/markdown" tabindex="0">
+<p>| caso | NRMSE | error / CD sola | referencia / CD sola | |H_ISI| en 34,5 GHz | 0–25 GHz | 25–33 GHz | 33–36 GHz |
+|---|---|---|---|---|---|---|---|
+| señal (energía) |  |  |  |  | 83.3 | 16.7 | 0.00344 |
+| CD sola | 0.00252 | 1 | 1 |  | 4.95 | 13.4 | 81.7 |
+| gaussiano | 0.000829 | 0.354 | 1.08 | 0.387 | 42 | 32.4 | 25.6 |
+| Bessel | 0.00192 | 0.821 | 1.08 | 0.336 | 52 | 29.8 | 18.2 |
+| Butterworth | 0.000816 | 0.353 | 1.09 | 0.103 | 67.5 | 23.5 | 9.01 |</p>
+</div>
+</div>
+<div class="jp-OutputArea-child">
+<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
+<div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-OutputArea-output" data-mime-type="text/markdown" tabindex="0">
+<p><strong>Observaciones</strong></p>
+<ul>
+<li><strong>Dónde está el error de la CD sola:</strong> el 81,7 % de su energía cae en |f| &gt; 33 GHz, fuera de la banda de la señal (que tiene allí el 0,003 % de su energía). Es la parte de h̄ con mayor retardo de grupo (|τ| crece con |f|), la que no entra en los V + 1 coeficientes del overlap-save. El NRMSE la cuenta igual, aunque no tenga señal debajo.</li>
+<li><strong>Qué cambia la fusión:</strong> H̄ = H<sub>CD</sub> · H<sub>ISI</sub> también se multiplica por H<sub>ISI</sub> en esa zona. Los perfiles son pasa-bajos (|H<sub>ISI</sub>| en 34,5 GHz entre 0,10 y 0,39), así que esa parte del error baja: el error absoluto queda entre 0,35 y 0,82 veces el de la CD sola, y la fracción en |f| &gt; 33 GHz, entre 9 y 26 %. La referencia con ISI tiene entre 8 y 9 % más de norma (|H<sub>ISI</sub>| &gt; 1 en el centro de la banda): explica una parte menor de la mejora.</li>
+<li><strong>Por qué no en todas las configuraciones:</strong> con la fusión, el error que queda está sobre todo en banda (0–25 GHz: entre 42 y 67 %). Es el error del perfil que el overlap-save no aplica bien (sección 1), que baja más lento que el de la CD al crecer L y V. Por eso, a 200 ps/nm y B = 0,3·Rs, la fusión da <strong>más</strong> error que la CD sola en (256, 64): Bessel 8,24e-04 contra 5,64e-04; (256, 128): Bessel 4,48e-04 contra 3,10e-04; (384, 192): Bessel 2,76e-04 contra 1,21e-04, Butterworth 1,22e-04 contra 1,21e-04; (512, 128): Bessel 4,34e-04 contra 1,48e-04, Butterworth 1,93e-04 contra 1,48e-04. Con (128, 32) (decisión 38) la fusión da menos error en los tres perfiles. En todos los casos queda dentro de 1e-2.</li>
+</ul>
+</div>
+</div>
+</div>
+</div>
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=15">
+<div class="jp-Cell-inputWrapper" tabindex="0">
+<div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
+</div>
+<div class="jp-InputArea jp-Cell-inputArea">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [14]:</div>
 <div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="cm-editor cm-s-jupyter">
 <div class="highlight hl-ipython3"><pre><span></span><span class="n">t</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">perf_counter</span><span class="p">()</span>
@@ -9234,7 +9340,7 @@ a.anchor-link {
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [14]:</div>
+<div class="jp-InputPrompt jp-InputArea-prompt">In [15]:</div>
 <div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="cm-editor cm-s-jupyter">
 <div class="highlight hl-ipython3"><pre><span></span><span class="n">t</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">perf_counter</span><span class="p">()</span>
@@ -9590,7 +9696,7 @@ a.anchor-link {
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="application/vnd.jupyter.stderr" tabindex="0">
-<pre>/tmp/ipykernel_911075/1527657123.py:31: UserWarning: The figure layout has changed to tight
+<pre>/tmp/ipykernel_52043/1527657123.py:31: UserWarning: The figure layout has changed to tight
   fig.tight_layout()
 </pre>
 </div>
@@ -9608,7 +9714,7 @@ a.anchor-link {
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [15]:</div>
+<div class="jp-InputPrompt jp-InputArea-prompt">In [16]:</div>
 <div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="cm-editor cm-s-jupyter">
 <div class="highlight hl-ipython3"><pre><span></span><span class="n">d</span> <span class="o">=</span> <span class="nb">next</span><span class="p">(</span><span class="n">r</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">S3C</span> <span class="k">if</span> <span class="n">r</span><span class="p">[</span><span class="s2">"(L, V)"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"(128, 32)"</span><span class="p">)</span>
@@ -9619,7 +9725,8 @@ a.anchor-link {
 <span class="n">short_txt</span> <span class="o">=</span> <span class="p">(</span><span class="s2">" Excepción: con "</span> <span class="o">+</span> <span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">lv</span><span class="si">}</span><span class="s2"> y </span><span class="si">{</span><span class="n">k</span><span class="si">}</span><span class="s2">·Rs (</span><span class="si">{</span><span class="n">v</span><span class="si">}</span><span class="s2"> contra </span><span class="si">{</span><span class="n">c0</span><span class="si">}</span><span class="s2"> ps/nm)"</span> <span class="k">for</span> <span class="n">lv</span><span class="p">,</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span><span class="p">,</span> <span class="n">c0</span> <span class="ow">in</span> <span class="n">shorter</span><span class="p">)</span> <span class="o">+</span> <span class="s2">" lo acorta un poco."</span><span class="p">)</span> <span class="k">if</span> <span class="n">shorter</span> <span class="k">else</span> <span class="s2">""</span>
 <span class="n">obs</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Con (128, 32) la fusión cumple 1e-2 en los </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">S3</span><span class="p">)</span><span class="si">}</span><span class="s2"> casos (9 perfiles × </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">CDS</span><span class="p">)</span><span class="si">}</span><span class="s2"> CD): peor NRMSE "</span>
     <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">n</span><span class="p">(</span><span class="nb">max</span><span class="p">(</span><span class="n">r</span><span class="p">[</span><span class="s1">'NRMSE F+CD'</span><span class="p">]</span><span class="w"> </span><span class="k">for</span><span class="w"> </span><span class="n">r</span><span class="w"> </span><span class="ow">in</span><span class="w"> </span><span class="n">S3</span><span class="p">))</span><span class="si">}</span><span class="s2">. La cascada CD → T llega a </span><span class="si">{</span><span class="n">n</span><span class="p">(</span><span class="nb">max</span><span class="p">(</span><span class="n">r</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'NRMSE CD → T'</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="k">for</span><span class="w"> </span><span class="n">r</span><span class="w"> </span><span class="ow">in</span><span class="w"> </span><span class="n">S3</span><span class="p">))</span><span class="si">}</span><span class="s2">. "</span>
-    <span class="sa">f</span><span class="s2">"A 200 ps/nm y B = 0,3·Rs la fusión da menos error que la CD sola en todas las configuraciones (tabla b)."</span><span class="p">,</span>
+    <span class="sa">f</span><span class="s2">"A 200 ps/nm y B = 0,3·Rs, con (128, 32) la fusión da menos error que la CD sola en los tres perfiles (tabla b); "</span>
+    <span class="s2">"no pasa en todas las configuraciones (nota de la tabla b)."</span><span class="p">,</span>
     <span class="sa">f</span><span class="s2">"Con (128, 32), la CD sola cumple hasta </span><span class="si">{</span><span class="n">d</span><span class="p">[</span><span class="s1">'CD sola'</span><span class="p">]</span><span class="si">}</span><span class="s2"> ps/nm; con la ISI fusionada, hasta </span><span class="si">{</span><span class="n">d</span><span class="p">[</span><span class="n">wcol</span><span class="p">]</span><span class="si">}</span><span class="s2"> ps/nm en el peor perfil (</span><span class="si">{</span><span class="n">wcol</span><span class="si">}</span><span class="s2">·Rs) "</span>
     <span class="sa">f</span><span class="s2">"o más; `cd_os_check` admite hasta </span><span class="si">{</span><span class="n">n</span><span class="p">(</span><span class="n">d</span><span class="p">[</span><span class="s1">'R ≤ V hasta ps/nm'</span><span class="p">],</span><span class="w"> </span><span class="s1">'.1f'</span><span class="p">)</span><span class="si">}</span><span class="s2"> ps/nm. Con (128, 32) los perfiles de la propuesta **no** acortan el alcance: "</span>
     <span class="s2">"son pasa-bajos y atenúan los bordes de la banda, que es donde la CD tiene el mayor retardo de grupo y donde se concentra el error del overlap-save."</span>
@@ -9642,7 +9749,7 @@ a.anchor-link {
 <div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-OutputArea-output" data-mime-type="text/markdown" tabindex="0">
 <p><strong>Observaciones</strong></p>
 <ul>
-<li>Con (128, 32) la fusión cumple 1e-2 en los 90 casos (9 perfiles × 10 CD): peor NRMSE 4,25e-03. La cascada CD → T llega a 7,31e-03. A 200 ps/nm y B = 0,3·Rs la fusión da menos error que la CD sola en todas las configuraciones (tabla b).</li>
+<li>Con (128, 32) la fusión cumple 1e-2 en los 90 casos (9 perfiles × 10 CD): peor NRMSE 4,25e-03. La cascada CD → T llega a 7,31e-03. A 200 ps/nm y B = 0,3·Rs, con (128, 32) la fusión da menos error que la CD sola en los tres perfiles (tabla b); no pasa en todas las configuraciones (nota de la tabla b).</li>
 <li>Con (128, 32), la CD sola cumple hasta 570 ps/nm; con la ISI fusionada, hasta 643 ps/nm en el peor perfil (Bessel 0,5·Rs) o más; <code>cd_os_check</code> admite hasta 770,0 ps/nm. Con (128, 32) los perfiles de la propuesta <strong>no</strong> acortan el alcance: son pasa-bajos y atenúan los bordes de la banda, que es donde la CD tiene el mayor retardo de grupo y donde se concentra el error del overlap-save. Excepción: con (64, 16) y Bessel 0,5·Rs (186 contra 194 ps/nm) lo acorta un poco. Una ISI larga sí consume V (sección 7, eco).</li>
 <li>Pendiente de τ con (128, 32): -0,017 % sin ISI y entre -0,131 y -0,008 % con ISI; ensanchamiento promedio +0,343 % sin ISI y hasta +0,367 % con ISI: la fusión no cambia lo que E20 midió para la CD sola.</li>
 </ul>
@@ -9680,7 +9787,7 @@ a.anchor-link {
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [16]:</div>
+<div class="jp-InputPrompt jp-InputArea-prompt">In [17]:</div>
 <div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="cm-editor cm-s-jupyter">
 <div class="highlight hl-ipython3"><pre><span></span><span class="n">t</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">perf_counter</span><span class="p">()</span>
@@ -9770,7 +9877,7 @@ a.anchor-link {
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [17]:</div>
+<div class="jp-InputPrompt jp-InputArea-prompt">In [18]:</div>
 <div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="cm-editor cm-s-jupyter">
 <div class="highlight hl-ipython3"><pre><span></span><span class="n">m</span> <span class="o">=</span> <span class="p">{</span><span class="n">k</span><span class="p">:</span> <span class="nb">max</span><span class="p">(</span><span class="n">r</span><span class="p">[</span><span class="n">k</span><span class="p">]</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">S4</span><span class="p">)</span> <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="n">cols</span><span class="p">}</span>
@@ -9820,7 +9927,7 @@ a.anchor-link {
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [18]:</div>
+<div class="jp-InputPrompt jp-InputArea-prompt">In [19]:</div>
 <div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="cm-editor cm-s-jupyter">
 <div class="highlight hl-ipython3"><pre><span></span><span class="n">t</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">perf_counter</span><span class="p">()</span>
@@ -9931,7 +10038,7 @@ a.anchor-link {
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [19]:</div>
+<div class="jp-InputPrompt jp-InputArea-prompt">In [20]:</div>
 <div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="cm-editor cm-s-jupyter">
 <div class="highlight hl-ipython3"><pre><span></span><span class="n">fig</span><span class="p">,</span> <span class="n">ax</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">11</span><span class="p">,</span> <span class="mi">4</span><span class="p">))</span>
@@ -9962,7 +10069,7 @@ a.anchor-link {
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="application/vnd.jupyter.stderr" tabindex="0">
-<pre>/tmp/ipykernel_911075/2370254334.py:14: UserWarning: The figure layout has changed to tight
+<pre>/tmp/ipykernel_52043/2370254334.py:14: UserWarning: The figure layout has changed to tight
   fig.tight_layout()
 </pre>
 </div>
@@ -9980,7 +10087,7 @@ a.anchor-link {
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [20]:</div>
+<div class="jp-InputPrompt jp-InputArea-prompt">In [21]:</div>
 <div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="cm-editor cm-s-jupyter">
 <div class="highlight hl-ipython3"><pre><span></span><span class="n">wf</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">S5</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="k">lambda</span> <span class="n">r</span><span class="p">:</span> <span class="n">r</span><span class="p">[</span><span class="s2">"pico F+CD"</span><span class="p">])</span>
@@ -10062,7 +10169,7 @@ a.anchor-link {
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [21]:</div>
+<div class="jp-InputPrompt jp-InputArea-prompt">In [22]:</div>
 <div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="cm-editor cm-s-jupyter">
 <div class="highlight hl-ipython3"><pre><span></span><span class="n">t</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">perf_counter</span><span class="p">()</span>
@@ -10127,7 +10234,7 @@ a.anchor-link {
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="application/vnd.jupyter.stderr" tabindex="0">
-<pre>/tmp/ipykernel_911075/2856543299.py:36: UserWarning: The figure layout has changed to tight
+<pre>/tmp/ipykernel_52043/2856543299.py:36: UserWarning: The figure layout has changed to tight
   fig.tight_layout()
 </pre>
 </div>
@@ -10145,7 +10252,7 @@ a.anchor-link {
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [22]:</div>
+<div class="jp-InputPrompt jp-InputArea-prompt">In [23]:</div>
 <div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="cm-editor cm-s-jupyter">
 <div class="highlight hl-ipython3"><pre><span></span><span class="n">obs</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Los cuatro modos salen con la misma latencia: </span><span class="si">{</span><span class="nb">sorted</span><span class="p">(</span><span class="nb">set</span><span class="p">(</span><span class="n">r</span><span class="p">[</span><span class="s1">'latencia (muestras)'</span><span class="p">]</span><span class="w"> </span><span class="k">for</span><span class="w"> </span><span class="n">r</span><span class="w"> </span><span class="ow">in</span><span class="w"> </span><span class="n">S6</span><span class="p">))</span><span class="si">}</span><span class="s2"> muestras (V/2 = </span><span class="si">{</span><span class="n">h</span><span class="si">}</span><span class="s2">) respecto de la salida esperada alineada."</span><span class="p">,</span>
@@ -10220,7 +10327,7 @@ a.anchor-link {
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [23]:</div>
+<div class="jp-InputPrompt jp-InputArea-prompt">In [24]:</div>
 <div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="cm-editor cm-s-jupyter">
 <div class="highlight hl-ipython3"><pre><span></span><span class="n">t</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">perf_counter</span><span class="p">()</span>
@@ -10336,7 +10443,7 @@ a.anchor-link {
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="application/vnd.jupyter.stderr" tabindex="0">
-<pre>/tmp/ipykernel_911075/1982534742.py:42: UserWarning: The figure layout has changed to tight
+<pre>/tmp/ipykernel_52043/1982534742.py:42: UserWarning: The figure layout has changed to tight
   fig.tight_layout()
 </pre>
 </div>
@@ -10354,7 +10461,7 @@ a.anchor-link {
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [24]:</div>
+<div class="jp-InputPrompt jp-InputArea-prompt">In [25]:</div>
 <div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="cm-editor cm-s-jupyter">
 <div class="highlight hl-ipython3"><pre><span></span><span class="n">m6</span> <span class="o">=</span> <span class="p">{</span><span class="n">r</span><span class="p">[</span><span class="s2">"modo"</span><span class="p">]:</span> <span class="n">r</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">S6B</span><span class="p">}</span>
@@ -10416,7 +10523,7 @@ a.anchor-link {
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [25]:</div>
+<div class="jp-InputPrompt jp-InputArea-prompt">In [26]:</div>
 <div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="cm-editor cm-s-jupyter">
 <div class="highlight hl-ipython3"><pre><span></span><span class="n">t</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">perf_counter</span><span class="p">()</span>
@@ -10542,7 +10649,7 @@ a.anchor-link {
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [26]:</div>
+<div class="jp-InputPrompt jp-InputArea-prompt">In [27]:</div>
 <div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="cm-editor cm-s-jupyter">
 <div class="highlight hl-ipython3"><pre><span></span><span class="n">t</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">perf_counter</span><span class="p">()</span>
@@ -10711,7 +10818,7 @@ a.anchor-link {
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="application/vnd.jupyter.stderr" tabindex="0">
-<pre>/tmp/ipykernel_911075/1458495356.py:51: UserWarning: The figure layout has changed to tight
+<pre>/tmp/ipykernel_52043/1458495356.py:51: UserWarning: The figure layout has changed to tight
   fig.tight_layout()
 </pre>
 </div>
@@ -10729,7 +10836,7 @@ a.anchor-link {
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [27]:</div>
+<div class="jp-InputPrompt jp-InputArea-prompt">In [28]:</div>
 <div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="cm-editor cm-s-jupyter">
 <div class="highlight hl-ipython3"><pre><span></span><span class="n">b8</span> <span class="o">=</span> <span class="nb">next</span><span class="p">(</span><span class="n">r</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">S7A</span> <span class="k">if</span> <span class="n">r</span><span class="p">[</span><span class="s2">"perfil"</span><span class="p">]</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"Butterworth m = 8"</span><span class="p">))</span>
@@ -10783,7 +10890,7 @@ a.anchor-link {
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [28]:</div>
+<div class="jp-InputPrompt jp-InputArea-prompt">In [29]:</div>
 <div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="cm-editor cm-s-jupyter">
 <div class="highlight hl-ipython3"><pre><span></span><span class="n">R09</span> <span class="o">=</span> <span class="n">u</span><span class="o">.</span><span class="n">u9</span><span class="o">.</span><span class="n">OUT</span> <span class="o">/</span> <span class="s2">"csv"</span>
@@ -11008,7 +11115,7 @@ a.anchor-link {
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [29]:</div>
+<div class="jp-InputPrompt jp-InputArea-prompt">In [30]:</div>
 <div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="cm-editor cm-s-jupyter">
 <div class="highlight hl-ipython3"><pre><span></span><span class="n">mem</span> <span class="o">=</span> <span class="nb">next</span><span class="p">(</span><span class="n">r</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">cd_pieces</span> <span class="k">if</span> <span class="s2">"memoria de H̄"</span> <span class="ow">in</span> <span class="n">r</span><span class="p">[</span><span class="s2">"pieza"</span><span class="p">])</span>
@@ -11091,7 +11198,7 @@ a.anchor-link {
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [30]:</div>
+<div class="jp-InputPrompt jp-InputArea-prompt">In [31]:</div>
 <div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="cm-editor cm-s-jupyter">
 <div class="highlight hl-ipython3"><pre><span></span><span class="n">t</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">perf_counter</span><span class="p">()</span>
@@ -11546,7 +11653,7 @@ a.anchor-link {
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [31]:</div>
+<div class="jp-InputPrompt jp-InputArea-prompt">In [32]:</div>
 <div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="cm-editor cm-s-jupyter">
 <div class="highlight hl-ipython3"><pre><span></span><span class="n">t</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">perf_counter</span><span class="p">()</span>
@@ -11606,7 +11713,7 @@ a.anchor-link {
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [32]:</div>
+<div class="jp-InputPrompt jp-InputArea-prompt">In [33]:</div>
 <div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="cm-editor cm-s-jupyter">
 <div class="highlight hl-ipython3"><pre><span></span><span class="n">k200</span> <span class="o">=</span> <span class="n">KFIR</span><span class="p">[</span><span class="nb">float</span><span class="p">(</span><span class="n">w</span><span class="o">.</span><span class="n">CD_DESIGN</span><span class="p">)][</span><span class="mf">1e-2</span><span class="p">]</span>
@@ -11707,7 +11814,7 @@ a.anchor-link {
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [33]:</div>
+<div class="jp-InputPrompt jp-InputArea-prompt">In [34]:</div>
 <div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="cm-editor cm-s-jupyter">
 <div class="highlight hl-ipython3"><pre><span></span><span class="n">o1</span><span class="p">,</span> <span class="n">o2</span><span class="p">,</span> <span class="n">o3</span> <span class="o">=</span> <span class="p">(</span><span class="n">T9B</span><span class="p">[</span><span class="n">i</span><span class="p">][</span><span class="s2">"DSP"</span><span class="p">]</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">3</span><span class="p">))</span>
@@ -11775,7 +11882,7 @@ a.anchor-link {
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [34]:</div>
+<div class="jp-InputPrompt jp-InputArea-prompt">In [35]:</div>
 <div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="cm-editor cm-s-jupyter">
 <div class="highlight hl-ipython3"><pre><span></span><span class="n">cal9b</span> <span class="o">=</span> <span class="n">u</span><span class="o">.</span><span class="n">calibration</span><span class="p">()</span>
@@ -11963,7 +12070,7 @@ a.anchor-link {
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [35]:</div>
+<div class="jp-InputPrompt jp-InputArea-prompt">In [36]:</div>
 <div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="cm-editor cm-s-jupyter">
 <div class="highlight hl-ipython3"><pre><span></span><span class="n">t</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">perf_counter</span><span class="p">()</span>
@@ -12023,7 +12130,7 @@ a.anchor-link {
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [36]:</div>
+<div class="jp-InputPrompt jp-InputArea-prompt">In [37]:</div>
 <div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="cm-editor cm-s-jupyter">
 <div class="highlight hl-ipython3"><pre><span></span><span class="n">T9C</span> <span class="o">=</span> <span class="p">[]</span>
@@ -12245,7 +12352,7 @@ a.anchor-link {
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [37]:</div>
+<div class="jp-InputPrompt jp-InputArea-prompt">In [38]:</div>
 <div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="cm-editor cm-s-jupyter">
 <div class="highlight hl-ipython3"><pre><span></span><span class="n">pc</span> <span class="o">=</span> <span class="k">lambda</span> <span class="n">P</span><span class="p">,</span> <span class="n">o</span><span class="p">,</span> <span class="n">k</span><span class="p">:</span> <span class="mi">100</span> <span class="o">*</span> <span class="n">G9B</span><span class="p">[</span><span class="n">P</span><span class="p">][</span><span class="n">o</span><span class="p">][</span><span class="n">k</span><span class="p">]</span> <span class="o">/</span> <span class="n">DEV</span><span class="p">[</span><span class="n">k</span><span class="p">]</span>
@@ -12299,7 +12406,7 @@ a.anchor-link {
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [38]:</div>
+<div class="jp-InputPrompt jp-InputArea-prompt">In [39]:</div>
 <div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="cm-editor cm-s-jupyter">
 <div class="highlight hl-ipython3"><pre><span></span><span class="n">wT</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">S1</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="k">lambda</span> <span class="n">r</span><span class="p">:</span> <span class="n">r</span><span class="p">[</span><span class="s2">"NRMSE T"</span><span class="p">]);</span> <span class="n">wF</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">S1</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="k">lambda</span> <span class="n">r</span><span class="p">:</span> <span class="n">r</span><span class="p">[</span><span class="s2">"NRMSE F"</span><span class="p">])</span>
@@ -12376,7 +12483,7 @@ a.anchor-link {
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [39]:</div>
+<div class="jp-InputPrompt jp-InputArea-prompt">In [40]:</div>
 <div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="cm-editor cm-s-jupyter">
 <div class="highlight hl-ipython3"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">subprocess</span>
@@ -12411,67 +12518,71 @@ a.anchor-link {
 <tbody>
 <tr>
 <td>señal</td>
-<td>0.6</td>
-</tr>
-<tr>
-<td>1 tiempo</td>
-<td>0.5</td>
-</tr>
-<tr>
-<td>1 frecuencia</td>
-<td>3.7</td>
-</tr>
-<tr>
-<td>2 EVM</td>
-<td>1.4</td>
-</tr>
-<tr>
-<td>2 figura</td>
-<td>3.1</td>
-</tr>
-<tr>
-<td>2b figura</td>
-<td>4</td>
-</tr>
-<tr>
-<td>3a</td>
-<td>5.2</td>
-</tr>
-<tr>
-<td>3b</td>
-<td>3.5</td>
-</tr>
-<tr>
-<td>3c</td>
-<td>51.7</td>
-</tr>
-<tr>
-<td>3d</td>
-<td>18.1</td>
-</tr>
-<tr>
-<td>4</td>
 <td>1.5</td>
 </tr>
 <tr>
-<td>5</td>
+<td>1 tiempo</td>
 <td>0.9</td>
 </tr>
 <tr>
+<td>1 frecuencia</td>
+<td>8.1</td>
+</tr>
+<tr>
+<td>2 EVM</td>
+<td>3</td>
+</tr>
+<tr>
+<td>2 figura</td>
+<td>7.2</td>
+</tr>
+<tr>
+<td>2b figura</td>
+<td>9.2</td>
+</tr>
+<tr>
+<td>3a</td>
+<td>12.1</td>
+</tr>
+<tr>
+<td>3b</td>
+<td>6.7</td>
+</tr>
+<tr>
+<td>3b2</td>
+<td>0.7</td>
+</tr>
+<tr>
+<td>3c</td>
+<td>104.3</td>
+</tr>
+<tr>
+<td>3d</td>
+<td>39.8</td>
+</tr>
+<tr>
+<td>4</td>
+<td>3.4</td>
+</tr>
+<tr>
+<td>5</td>
+<td>1.9</td>
+</tr>
+<tr>
 <td>6</td>
-<td>0.4</td>
+<td>0.9</td>
 </tr>
 <tr>
 <td>6b</td>
-<td>3.5</td>
+<td>8</td>
 </tr>
 <tr>
 <td>7a</td>
-<td>10.1</td>
+<td>20.7</td>
 </tr>
 <tr>
 <td>7b</td>
-<td>3</td>
+<td>5.2</td>
 </tr>
 <tr>
 <td>9 tablas</td>
@@ -12479,15 +12590,15 @@ a.anchor-link {
 </tr>
 <tr>
 <td>9 figura</td>
-<td>0.3</td>
+<td>0.8</td>
 </tr>
 <tr>
 <td>9b figura</td>
-<td>0.4</td>
+<td>1</td>
 </tr>
 <tr>
 <td>total</td>
-<td>117.8</td>
+<td>248.7</td>
 </tr>
 </tbody>
 </table>
