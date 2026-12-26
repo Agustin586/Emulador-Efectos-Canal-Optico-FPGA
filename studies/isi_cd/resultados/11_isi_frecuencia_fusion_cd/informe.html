@@ -8688,7 +8688,7 @@ a.anchor-link {
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="application/vnd.jupyter.stderr" tabindex="0">
-<pre>/tmp/ipykernel_128785/892667077.py:15: UserWarning: The figure layout has changed to tight
+<pre>/tmp/ipykernel_140747/892667077.py:15: UserWarning: The figure layout has changed to tight
   fig.tight_layout()
 </pre>
 </div>
@@ -9542,7 +9542,7 @@ a.anchor-link {
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="application/vnd.jupyter.stderr" tabindex="0">
-<pre>/tmp/ipykernel_128785/1527657123.py:31: UserWarning: The figure layout has changed to tight
+<pre>/tmp/ipykernel_140747/1527657123.py:31: UserWarning: The figure layout has changed to tight
   fig.tight_layout()
 </pre>
 </div>
@@ -9905,7 +9905,7 @@ a.anchor-link {
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="application/vnd.jupyter.stderr" tabindex="0">
-<pre>/tmp/ipykernel_128785/2370254334.py:14: UserWarning: The figure layout has changed to tight
+<pre>/tmp/ipykernel_140747/2370254334.py:14: UserWarning: The figure layout has changed to tight
   fig.tight_layout()
 </pre>
 </div>
@@ -10070,7 +10070,7 @@ a.anchor-link {
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="application/vnd.jupyter.stderr" tabindex="0">
-<pre>/tmp/ipykernel_128785/2856543299.py:36: UserWarning: The figure layout has changed to tight
+<pre>/tmp/ipykernel_140747/2856543299.py:36: UserWarning: The figure layout has changed to tight
   fig.tight_layout()
 </pre>
 </div>
@@ -10279,7 +10279,7 @@ a.anchor-link {
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="application/vnd.jupyter.stderr" tabindex="0">
-<pre>/tmp/ipykernel_128785/1982534742.py:42: UserWarning: The figure layout has changed to tight
+<pre>/tmp/ipykernel_140747/1982534742.py:42: UserWarning: The figure layout has changed to tight
   fig.tight_layout()
 </pre>
 </div>
@@ -10654,7 +10654,7 @@ a.anchor-link {
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="application/vnd.jupyter.stderr" tabindex="0">
-<pre>/tmp/ipykernel_128785/1458495356.py:51: UserWarning: The figure layout has changed to tight
+<pre>/tmp/ipykernel_140747/1458495356.py:51: UserWarning: The figure layout has changed to tight
   fig.tight_layout()
 </pre>
 </div>
@@ -12727,7 +12727,7 @@ A 184,32 MHz <strong>no hay síntesis</strong>: es el valor medido más 2,759 ns
 
 <span class="s1">**Opción A · ISI en frecuencia, fusionada con la CD** (decisión 37)</span>
 <span class="s1">- Ventajas: −</span><span class="si">{</span><span class="n">S8</span><span class="p">[</span><span class="mi">2</span><span class="p">][</span><span class="s2">"DSP"</span><span class="p">]</span><span class="si">}</span><span class="s1"> DSP, −</span><span class="si">{</span><span class="n">S8</span><span class="p">[</span><span class="mi">2</span><span class="p">][</span><span class="s2">"LUT"</span><span class="p">]</span><span class="si">}</span><span class="s1"> LUT y −</span><span class="si">{</span><span class="n">S8</span><span class="p">[</span><span class="mi">2</span><span class="p">][</span><span class="s2">"FF"</span><span class="p">]</span><span class="si">}</span><span class="s1"> FF (708 → 492 DSP; E16 y E21). Aplica el perfil exacto en 128 frecuencias (más cerca de la referencia que K = 12). Admite perfiles que el FIR de hardware no: orden mayor (Butterworth m = 8 con B = 0,3·Rs, que el FIR de 12 no cumple) y h complejo (eco, medido) (sección 7). El bypass de cada efecto es cargar otro H̄, con la misma latencia (sección 6).</span>
-<span class="s1">- Costos: la CD y la ISI quedan **contiguas** en la cadena: si el equipo pone entre ellas un bloque no lineal o con ruido (AWGN, fase, offset), la fusión deja de valer (sección 4). La ISI comparte V = 32 con la CD: con los perfiles de la propuesta no se nota (son pasa-bajos: con (128, 32) la fusión cumple 1e-2 en todo el rango y a 200 ps/nm da menos error que la CD sola), pero un eco largo sí lo consume (con 200 ps/nm, hasta d = </span><span class="si">{</span><span class="nb">max</span><span class="p">(</span><span class="n">ok200</span><span class="p">)</span><span class="si">}</span><span class="s1"> muestras), y `cd_os_check` (R ≤ V) no ve el largo de la ISI. H̄ depende de la CD y del perfil de ISI: hay que recalcularlo y recargarlo al cambiar cualquiera de los dos. El ancho de coeficiente W_c = 12 no está verificado para un H̄ con la atenuación de la ISI (punto fijo, postergado). Cambia la interfaz de control: un solo bloque con los parámetros de los dos efectos.</span>
+<span class="s1">- Costos: la CD y la ISI quedan **contiguas** en la cadena: si el equipo pone entre ellas un bloque no lineal o con ruido (AWGN, fase, offset), la fusión deja de valer (sección 4). La ISI comparte V = 32 con la CD: con los perfiles de la propuesta no se nota (son pasa-bajos: con (128, 32) la fusión cumple 1e-2 en todo el rango y a 200 ps/nm da menos error que la CD sola), pero un eco largo sí lo consume (con 200 ps/nm, hasta d = </span><span class="si">{</span><span class="nb">max</span><span class="p">(</span><span class="n">ok200</span><span class="p">)</span><span class="si">}</span><span class="s1"> muestras), y `cd_os_check` (R ≤ V) no ve el largo de la ISI. H̄ depende de la CD y del perfil de ISI: hay que recalcularlo y recargarlo al cambiar cualquiera de los dos. Con la atenuación de la ISI en H̄ no están verificados el ancho de H̄ (W_h = 18 en el modelo bit a bit) ni el de los rotadores (W_c = 12) (punto fijo, postergado; sección 10). Cambia la interfaz de control: un solo bloque con los parámetros de los dos efectos.</span>
 
 <span class="s1">**Opción B · ISI como FIR en el tiempo** (decisión 6, D3.0b)</span>
 <span class="s1">- Ventajas: bloques independientes, que se pueden ordenar en la cadena como quiera el equipo (por ejemplo, ruido entre la ISI y la CD). Ya está en el golden y en el modelo bit a bit (h real, K = 12, punto fijo verificado). La CD conserva todo V = 32 para sí. Cada bloque carga sus coeficientes por separado.</span>
@@ -12759,7 +12759,7 @@ A 184,32 MHz <strong>no hay síntesis</strong>: es el valor medido más 2,759 ns
 <p><strong>Opción A · ISI en frecuencia, fusionada con la CD</strong> (decisión 37)</p>
 <ul>
 <li>Ventajas: −216 DSP, −18519 LUT y −23173 FF (708 → 492 DSP; E16 y E21). Aplica el perfil exacto en 128 frecuencias (más cerca de la referencia que K = 12). Admite perfiles que el FIR de hardware no: orden mayor (Butterworth m = 8 con B = 0,3·Rs, que el FIR de 12 no cumple) y h complejo (eco, medido) (sección 7). El bypass de cada efecto es cargar otro H̄, con la misma latencia (sección 6).</li>
-<li>Costos: la CD y la ISI quedan <strong>contiguas</strong> en la cadena: si el equipo pone entre ellas un bloque no lineal o con ruido (AWGN, fase, offset), la fusión deja de valer (sección 4). La ISI comparte V = 32 con la CD: con los perfiles de la propuesta no se nota (son pasa-bajos: con (128, 32) la fusión cumple 1e-2 en todo el rango y a 200 ps/nm da menos error que la CD sola), pero un eco largo sí lo consume (con 200 ps/nm, hasta d = 20 muestras), y <code>cd_os_check</code> (R ≤ V) no ve el largo de la ISI. H̄ depende de la CD y del perfil de ISI: hay que recalcularlo y recargarlo al cambiar cualquiera de los dos. El ancho de coeficiente W_c = 12 no está verificado para un H̄ con la atenuación de la ISI (punto fijo, postergado). Cambia la interfaz de control: un solo bloque con los parámetros de los dos efectos.</li>
+<li>Costos: la CD y la ISI quedan <strong>contiguas</strong> en la cadena: si el equipo pone entre ellas un bloque no lineal o con ruido (AWGN, fase, offset), la fusión deja de valer (sección 4). La ISI comparte V = 32 con la CD: con los perfiles de la propuesta no se nota (son pasa-bajos: con (128, 32) la fusión cumple 1e-2 en todo el rango y a 200 ps/nm da menos error que la CD sola), pero un eco largo sí lo consume (con 200 ps/nm, hasta d = 20 muestras), y <code>cd_os_check</code> (R ≤ V) no ve el largo de la ISI. H̄ depende de la CD y del perfil de ISI: hay que recalcularlo y recargarlo al cambiar cualquiera de los dos. Con la atenuación de la ISI en H̄ no están verificados el ancho de H̄ (W_h = 18 en el modelo bit a bit) ni el de los rotadores (W_c = 12) (punto fijo, postergado; sección 10). Cambia la interfaz de control: un solo bloque con los parámetros de los dos efectos.</li>
 </ul>
 <p><strong>Opción B · ISI como FIR en el tiempo</strong> (decisión 6, D3.0b)</p>
 <ul>
@@ -12823,47 +12823,47 @@ A 184,32 MHz <strong>no hay síntesis</strong>: es el valor medido más 2,759 ns
 <tbody>
 <tr>
 <td>señal</td>
-<td>0.6</td>
-</tr>
-<tr>
-<td>1 tiempo</td>
 <td>0.8</td>
 </tr>
 <tr>
+<td>1 tiempo</td>
+<td>0.4</td>
+</tr>
+<tr>
 <td>1 frecuencia</td>
-<td>4.5</td>
+<td>4</td>
 </tr>
 <tr>
 <td>2 EVM</td>
-<td>1.5</td>
+<td>1.6</td>
 </tr>
 <tr>
 <td>2 figura</td>
-<td>3.3</td>
+<td>3.1</td>
 </tr>
 <tr>
 <td>2b figura</td>
-<td>4</td>
+<td>3.9</td>
 </tr>
 <tr>
 <td>3a</td>
-<td>5.4</td>
+<td>5.2</td>
 </tr>
 <tr>
 <td>3b</td>
-<td>3.3</td>
+<td>3.2</td>
 </tr>
 <tr>
 <td>3b2</td>
-<td>0.3</td>
+<td>0.4</td>
 </tr>
 <tr>
 <td>3d</td>
-<td>19.3</td>
+<td>18</td>
 </tr>
 <tr>
 <td>4</td>
-<td>1.6</td>
+<td>1.5</td>
 </tr>
 <tr>
 <td>5</td>
@@ -12875,15 +12875,15 @@ A 184,32 MHz <strong>no hay síntesis</strong>: es el valor medido más 2,759 ns
 </tr>
 <tr>
 <td>6b</td>
-<td>3.5</td>
+<td>3.4</td>
 </tr>
 <tr>
 <td>7a</td>
-<td>9.1</td>
+<td>10</td>
 </tr>
 <tr>
 <td>7b</td>
-<td>2.5</td>
+<td>2.4</td>
 </tr>
 <tr>
 <td>9 tablas</td>
@@ -12899,7 +12899,7 @@ A 184,32 MHz <strong>no hay síntesis</strong>: es el valor medido más 2,759 ns
 </tr>
 <tr>
 <td>10.1</td>
-<td>0.3</td>
+<td>0.2</td>
 </tr>
 <tr>
 <td>10.2</td>
@@ -12907,7 +12907,7 @@ A 184,32 MHz <strong>no hay síntesis</strong>: es el valor medido más 2,759 ns
 </tr>
 <tr>
 <td>total</td>
-<td>69.7</td>
+<td>67.7</td>
 </tr>
 </tbody>
 </table>

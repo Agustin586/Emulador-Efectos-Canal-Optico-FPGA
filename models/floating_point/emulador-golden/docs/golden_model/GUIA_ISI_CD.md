@@ -1389,6 +1389,7 @@ Cada casilla es una tarea atómica: un commit y un push (ver §3.0). Se marca en
 - [x] D3.1i · Notebook 11: por qué la fusión da menos error que la CD sola (nota en la sección 3, T-11.3b2): el 82 % del error de la CD sola está fuera de banda y la ISI lo atenúa; con (128, 32) gana en los tres perfiles, pero no en todas las configuraciones
 - [x] D3.1j · Notebook 11: sin el barrido de alcance en CD (sección 3c, T-11.3c); la sección 9 informa el error en el rango nominal de 0 a 200 ps/nm
 - [x] D3.1k · Notebook 11: radix de la FFT del bloque fusionado (sección 10, T-11.10, T-11.10b): la fusión usa la misma FFT y no cambia la comparación de E17; sigue radix-2² (decisión 38), con radix-4 4·4·4·2 como propuesta
+- [x] D3.1l · Notebook 11, "Para el equipo": W<sub>c</sub> = 12 es el ancho de los rotadores y H̄ tiene el suyo (W<sub>h</sub> = 18); ninguno está verificado con el H̄ fusionado
 - [ ] Etapa de punto fijo: mover `fixed_out`, `radix_fixed` y `golden_fixed` de `studies/isi_cd/notebooks/utils_10.py` a `emulador-fixed` (con el test de la decisión 42)
 - [ ] Etapa de punto fijo: ruido de cuantización de la FFT por radix (dónde redondea cada una) contra la atenuación que suma la ISI en H̄; verificar W<sub>c</sub> = 12 (rotadores) y el ancho de H̄ (W<sub>h</sub> = 18 en `CdFixedConfig`) con el H̄ fusionado (D3.1k)
 - [x] D3.2k · E20.4 y E20.7 sin compensador: EVM contra la CD ideal (criterio 4 de la decisión 43), tabla con 6 decimales; las 7 (L, V) son equivalentes
