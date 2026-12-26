@@ -512,6 +512,92 @@ def vigente_model(P: int, cal: dict, d213: bool = True) -> dict:
 
 
 # --------------------------------------------------------------------------
+# Sección 10 (D3.1k): radix de la FFT del bloque fusionado (flotante; recursos leídos de E17 y D2.13)
+# --------------------------------------------------------------------------
+RADIX_10 = ("radix-2² (vigente)", "radix-4 (4·4·4·2)", "radix-2")  # nombres de T-E17
+BFLY_OF = {"radix-2² (vigente)": "bfly_W18", "radix-4 (4·4·4·2)": "bfly_r4_W17", "radix-2": "bfly_W18"}  # pieza medida
+F_SYN, F_CLK = 375.0, 184.32  # MHz: reloj de las síntesis y reloj vigente (decisión 38)
+
+
+def fft_calls(x: np.ndarray, Hb: np.ndarray, V: int = V0) -> tuple[np.ndarray, list]:
+    """Salida de ``cd_overlap_save`` y lista de las FFT que llama: [(función, forma de la entrada)]."""
+    from unittest import mock
+
+    calls = []
+
+    def spy(name, f):
+        def g(a, *args, **kw):
+            calls.append((name, np.shape(a)))
+            return f(a, *args, **kw)
+        return g
+
+    with mock.patch.object(np.fft, "fft", spy("fft", np.fft.fft)), mock.patch.object(np.fft, "ifft", spy("ifft", np.fft.ifft)):
+        y = cd_overlap_save(x, Hb, V)
+    return y, calls
+
+
+def shared_fft_outputs(x: np.ndarray, hbars: list, name: str = RADIX_10[0], V: int = V0) -> list[np.ndarray]:
+    """Grafo DIF → ×H̄ → DIT con **una sola** FFT directa para todos los ``hbars``: solo cambia el producto por H̄.
+
+    Mismos pasos que ``utils_09d.os_float_mixed``, con la DIF calculada una vez.
+    """
+    import utils_09d as ud
+
+    plan = ud.DECOMPS_128[name]
+    L, M = plan.L, plan.L - V
+    x = np.asarray(x, complex)
+    nb = -(-x.size // M)
+    fr = np.pad(x, (V, nb * M - x.size))[np.arange(nb)[:, None] * M + np.arange(L)]
+    s_f, s_i = ud.shifts(plan)
+    ar = ud.FloatArith(L)
+    Z = ud.transform(fr, plan, ar, s_f, inverse=False)
+    return [ud.transform(Z * (np.asarray(H, complex)[ud.out_map(plan)] * ud.hbar_scale(plan)), plan, ar, s_i, inverse=True)[:, V:].reshape(-1)
+            for H in hbars]
+
+
+def radix_diff(x: np.ndarray, Hb: np.ndarray, name: str, V: int = V0) -> tuple[float, float]:
+    """(máx. |Δ|, máx. |Δ|/RMS) entre el grafo de FFT ``name`` y ``cd_overlap_save`` (numpy.fft); la peor polarización."""
+    import utils_09d as ud
+
+    out = []
+    for q in np.atleast_2d(x):
+        ref = os_raw(q, Hb, V)
+        d = float(np.max(np.abs(ud.os_float_mixed(q, Hb, V, ud.DECOMPS_128[name]) - ref)))
+        out.append((d, d / float(np.sqrt(np.mean(np.abs(ref) ** 2)))))
+    return max(a for a, _ in out), max(b for _, b in out)
+
+
+def radix_table(dir09: Path) -> dict[str, dict]:
+    """Datos de T-11.10 por radix, con 16 carriles, leídos del notebook 09 (sin recalcular).
+
+    - T-E17 (E17, D2.12/D2.13): DSP, LUT, FF, rotadores en DSP y W8 por transformada, redondeos y SQNR.
+    - T-E19: LUT y FF de la radix-4 si su mariposa lleva registro interno.
+    - T-E19a: WNS de la mariposa a 375 MHz. A 184,32 MHz **no hay síntesis**: es una estimación, el WNS
+      medido más la diferencia de período (el mismo retardo de la pieza).
+    - Latencia: ``utils_09d.cd_count_mixed`` (la función de T-E16a, que solo publica la de la radix-2²).
+    """
+    import utils_09d as ud
+
+    e17 = {r["descomposición"].replace(" ◀", ""): r for r in read_csv(dir09 / "T-E17_radix.csv")
+           if r["carriles"] == "16" and r["L"] == "128"}
+    e19 = {r["CD (2 polarizaciones)"]: r for r in read_csv(dir09 / "T-E19_efecto_d2_13.csv")}
+    wns = {r["pieza"]: float(r["WNS ns"]) for r in read_csv(dir09 / "T-E19a_piezas_d2_13.csv")}
+    dT = 1e3 / F_CLK - 1e3 / F_SYN
+    out = {}
+    for n in RADIX_10:
+        r, q = e17[n], e19.get(f"E17 16 carriles: {n}", {})
+        cnt = ud.cd_count_mixed(P_IF, 17, 12, ud.DECOMPS_128[n], V0)
+        out[n] = {"DSP": int(r["DSP"]), "rotadores en DSP": int(r["rotadores en DSP"]), "LUT": int(r["LUT"]), "FF": int(r["FF"]),
+                  "W8": r["W8 (const. / mux / var.)"],
+                  "LUT reg": int(q["LUT con registro interno"]) if q.get("LUT con registro interno") else None,
+                  "FF reg": int(q["FF con registro interno"]) if q.get("FF con registro interno") else None,
+                  "WNS 375": wns[BFLY_OF[n]], "WNS 184 est.": wns[BFLY_OF[n]] + dT, "latencia": cnt.latency_cycles,
+                  "carriles": cnt.Pf, "ciclos por bloque": cnt.C,
+                  "redondeos": r["redondeos FFT / IFFT"], "SQNR": r["SQNR 0,20 / 0,25 [dB]"]}
+    return out
+
+
+# --------------------------------------------------------------------------
 # Salidas
 # --------------------------------------------------------------------------
 def save_fig(fig, name: str) -> None:

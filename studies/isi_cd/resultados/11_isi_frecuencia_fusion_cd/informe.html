@@ -7844,6 +7844,14 @@ a.anchor-link {
 <td>Recursos (E16 y E21, sin recalcular)</td>
 </tr>
 <tr>
+<td>9</td>
+<td>Recursos contra la CD de las tres opciones, y contra P (9b)</td>
+</tr>
+<tr>
+<td>10</td>
+<td>Radix de la FFT del bloque fusionado: qué cambia y qué no</td>
+</tr>
+<tr>
 <td>—</td>
 <td>Para el equipo</td>
 </tr>
@@ -8680,7 +8688,7 @@ a.anchor-link {
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="application/vnd.jupyter.stderr" tabindex="0">
-<pre>/tmp/ipykernel_59103/892667077.py:15: UserWarning: The figure layout has changed to tight
+<pre>/tmp/ipykernel_128785/892667077.py:15: UserWarning: The figure layout has changed to tight
   fig.tight_layout()
 </pre>
 </div>
@@ -9534,7 +9542,7 @@ a.anchor-link {
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="application/vnd.jupyter.stderr" tabindex="0">
-<pre>/tmp/ipykernel_59103/1527657123.py:31: UserWarning: The figure layout has changed to tight
+<pre>/tmp/ipykernel_128785/1527657123.py:31: UserWarning: The figure layout has changed to tight
   fig.tight_layout()
 </pre>
 </div>
@@ -9897,7 +9905,7 @@ a.anchor-link {
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="application/vnd.jupyter.stderr" tabindex="0">
-<pre>/tmp/ipykernel_59103/2370254334.py:14: UserWarning: The figure layout has changed to tight
+<pre>/tmp/ipykernel_128785/2370254334.py:14: UserWarning: The figure layout has changed to tight
   fig.tight_layout()
 </pre>
 </div>
@@ -10062,7 +10070,7 @@ a.anchor-link {
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="application/vnd.jupyter.stderr" tabindex="0">
-<pre>/tmp/ipykernel_59103/2856543299.py:36: UserWarning: The figure layout has changed to tight
+<pre>/tmp/ipykernel_128785/2856543299.py:36: UserWarning: The figure layout has changed to tight
   fig.tight_layout()
 </pre>
 </div>
@@ -10271,7 +10279,7 @@ a.anchor-link {
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="application/vnd.jupyter.stderr" tabindex="0">
-<pre>/tmp/ipykernel_59103/1982534742.py:42: UserWarning: The figure layout has changed to tight
+<pre>/tmp/ipykernel_128785/1982534742.py:42: UserWarning: The figure layout has changed to tight
   fig.tight_layout()
 </pre>
 </div>
@@ -10646,7 +10654,7 @@ a.anchor-link {
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
 <div class="jp-RenderedText jp-OutputArea-output" data-mime-type="application/vnd.jupyter.stderr" tabindex="0">
-<pre>/tmp/ipykernel_59103/1458495356.py:51: UserWarning: The figure layout has changed to tight
+<pre>/tmp/ipykernel_128785/1458495356.py:51: UserWarning: The figure layout has changed to tight
   fig.tight_layout()
 </pre>
 </div>
@@ -12181,6 +12189,514 @@ a.anchor-link {
 </div>
 </div>
 </div>
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=d31k-md">
+<div class="jp-Cell-inputWrapper" tabindex="0">
+<div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
+</div>
+<div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
+</div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
+<h2 id="10-%C2%B7-Radix-de-la-FFT-del-bloque-fusionado">10 · Radix de la FFT del bloque fusionado<a class="anchor-link" href="#10-%C2%B7-Radix-de-la-FFT-del-bloque-fusionado">¶</a></h2><p><strong>Pregunta:</strong> la radix de la FFT de la CD se comparó en E17 del notebook 09 (con las piezas medidas en D2.13) y la decisión 38 mantuvo la <strong>radix-2²</strong>, con la <strong>radix-4 4·4·4·2 como propuesta</strong>. ¿Cambia algo de esa comparación si el bloque también aplica la ISI?</p>
+<p>128 no es potencia de 4: la radix-4 usa tres etapas de 4 entradas y una radix-2 <strong>al final</strong> (4·4·4·2), y la radix-2² vigente lleva la radix-2 suelta <strong>al principio</strong> (2·2²·2²·2²).</p>
+<ol>
+<li>Que el bloque fusionado usa la misma FFT que la CD sola, y qué cambia.</li>
+<li>Que en flotante la radix no cambia la salida, con el H̄ fusionado.</li>
+<li>Lo que sí depende de la radix (T-11.10), leído de E17 y D2.13 sin recalcular. <strong>Estimación por conteo calibrado, no síntesis del bloque</strong>; en Vivado solo se midieron piezas sueltas, a 375 MHz.</li>
+<li>Lo que queda para la etapa de punto fijo.</li>
+</ol>
+</div>
+</div>
+</div>
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=d31k-fft">
+<div class="jp-Cell-inputWrapper" tabindex="0">
+<div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
+</div>
+<div class="jp-InputArea jp-Cell-inputArea">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [38]:</div>
+<div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="cm-editor cm-s-jupyter">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">t</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">perf_counter</span><span class="p">()</span>
+<span class="n">R10K</span> <span class="o">=</span> <span class="n">w</span><span class="o">.</span><span class="n">radix_table</span><span class="p">(</span><span class="n">R09</span><span class="p">)</span>
+<span class="n">V2</span><span class="p">,</span> <span class="n">R4</span><span class="p">,</span> <span class="n">R2</span> <span class="o">=</span> <span class="n">w</span><span class="o">.</span><span class="n">RADIX_10</span>
+<span class="n">P10</span> <span class="o">=</span> <span class="p">[</span><span class="n">w</span><span class="o">.</span><span class="n">make_isi</span><span class="p">(</span><span class="s2">"bessel"</span><span class="p">,</span> <span class="mf">0.4</span><span class="p">),</span> <span class="n">w</span><span class="o">.</span><span class="n">make_isi</span><span class="p">(</span><span class="s2">"butter"</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">)]</span>
+<span class="n">H_CD</span> <span class="o">=</span> <span class="n">w</span><span class="o">.</span><span class="n">hbar_cd</span><span class="p">(</span><span class="n">w</span><span class="o">.</span><span class="n">L0</span><span class="p">,</span> <span class="n">w</span><span class="o">.</span><span class="n">V0</span><span class="p">,</span> <span class="n">CD200</span><span class="p">)</span>
+<span class="n">H_FU</span> <span class="o">=</span> <span class="p">[</span><span class="n">w</span><span class="o">.</span><span class="n">hbar_fused</span><span class="p">(</span><span class="n">w</span><span class="o">.</span><span class="n">L0</span><span class="p">,</span> <span class="n">w</span><span class="o">.</span><span class="n">V0</span><span class="p">,</span> <span class="n">CD200</span><span class="p">,</span> <span class="n">q</span><span class="p">)</span> <span class="k">for</span> <span class="n">q</span> <span class="ow">in</span> <span class="n">P10</span><span class="p">]</span>
+
+<span class="c1"># (a) sin ISI, el camino de la fusión es el bloque de CD del golden, bit a bit</span>
+<span class="k">assert</span> <span class="n">np</span><span class="o">.</span><span class="n">array_equal</span><span class="p">(</span><span class="n">w</span><span class="o">.</span><span class="n">fused</span><span class="p">(</span><span class="n">X</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="kc">None</span><span class="p">,</span> <span class="n">CD200</span><span class="p">),</span> <span class="n">u</span><span class="o">.</span><span class="n">golden_block</span><span class="p">(</span><span class="n">CD200</span><span class="p">)</span><span class="o">.</span><span class="n">process</span><span class="p">(</span><span class="n">X</span><span class="p">[</span><span class="mi">0</span><span class="p">]))</span>
+<span class="c1"># (b) mismas llamadas a FFT / IFFT (función, cantidad de tramas y L) con la CD sola y con la fusión</span>
+<span class="n">calls</span> <span class="o">=</span> <span class="p">[</span><span class="n">w</span><span class="o">.</span><span class="n">fft_calls</span><span class="p">(</span><span class="n">X</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">H</span><span class="p">)[</span><span class="mi">1</span><span class="p">]</span> <span class="k">for</span> <span class="n">H</span> <span class="ow">in</span> <span class="p">(</span><span class="n">H_CD</span><span class="p">,</span> <span class="o">*</span><span class="n">H_FU</span><span class="p">)]</span>
+<span class="k">assert</span> <span class="n">calls</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">==</span> <span class="n">calls</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">==</span> <span class="n">calls</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span> <span class="ow">and</span> <span class="p">[</span><span class="n">c</span> <span class="k">for</span> <span class="n">c</span><span class="p">,</span> <span class="n">_</span> <span class="ow">in</span> <span class="n">calls</span><span class="p">[</span><span class="mi">0</span><span class="p">]]</span> <span class="o">==</span> <span class="p">[</span><span class="s2">"fft"</span><span class="p">,</span> <span class="s2">"ifft"</span><span class="p">]</span>
+<span class="k">assert</span> <span class="nb">all</span><span class="p">(</span><span class="n">sh</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">==</span> <span class="n">w</span><span class="o">.</span><span class="n">L0</span> <span class="k">for</span> <span class="n">_</span><span class="p">,</span> <span class="n">sh</span> <span class="ow">in</span> <span class="n">calls</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
+<span class="c1"># (c) grafo radix-2² DIF → ×H̄ → DIT: con una sola DIF para los tres H̄ salen las mismas salidas, bit a bit</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">utils_09d</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">ud</span>
+<span class="k">for</span> <span class="n">H</span><span class="p">,</span> <span class="n">y</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">((</span><span class="n">H_CD</span><span class="p">,</span> <span class="o">*</span><span class="n">H_FU</span><span class="p">),</span> <span class="n">w</span><span class="o">.</span><span class="n">shared_fft_outputs</span><span class="p">(</span><span class="n">X</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="p">[</span><span class="n">H_CD</span><span class="p">,</span> <span class="o">*</span><span class="n">H_FU</span><span class="p">])):</span>
+    <span class="k">assert</span> <span class="n">np</span><span class="o">.</span><span class="n">array_equal</span><span class="p">(</span><span class="n">y</span><span class="p">,</span> <span class="n">ud</span><span class="o">.</span><span class="n">os_float_mixed</span><span class="p">(</span><span class="n">X</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">H</span><span class="p">,</span> <span class="n">w</span><span class="o">.</span><span class="n">V0</span><span class="p">,</span> <span class="n">ud</span><span class="o">.</span><span class="n">DECOMPS_128</span><span class="p">[</span><span class="n">V2</span><span class="p">]))</span>
+<span class="c1"># (d) orden de salida de la DIF = bit invertido; 16 carriles y 8 ciclos por bloque</span>
+<span class="k">assert</span> <span class="n">np</span><span class="o">.</span><span class="n">array_equal</span><span class="p">(</span><span class="n">ud</span><span class="o">.</span><span class="n">out_map</span><span class="p">(</span><span class="n">ud</span><span class="o">.</span><span class="n">DECOMPS_128</span><span class="p">[</span><span class="n">V2</span><span class="p">]),</span> <span class="p">[</span><span class="nb">int</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">k</span><span class="si">:</span><span class="s2">07b</span><span class="si">}</span><span class="s2">"</span><span class="p">[::</span><span class="o">-</span><span class="mi">1</span><span class="p">],</span> <span class="mi">2</span><span class="p">)</span> <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">w</span><span class="o">.</span><span class="n">L0</span><span class="p">)])</span>
+<span class="k">assert</span> <span class="p">(</span><span class="n">R10K</span><span class="p">[</span><span class="n">V2</span><span class="p">][</span><span class="s2">"carriles"</span><span class="p">],</span> <span class="n">R10K</span><span class="p">[</span><span class="n">V2</span><span class="p">][</span><span class="s2">"ciclos por bloque"</span><span class="p">])</span> <span class="o">==</span> <span class="p">(</span><span class="mi">16</span><span class="p">,</span> <span class="mi">8</span><span class="p">)</span>
+
+<span class="n">display</span><span class="p">(</span><span class="n">Markdown</span><span class="p">(</span><span class="sa">f</span><span class="s2">"**Misma FFT (asserts):** L = </span><span class="si">{</span><span class="n">w</span><span class="o">.</span><span class="n">L0</span><span class="si">}</span><span class="s2">, V = </span><span class="si">{</span><span class="n">w</span><span class="o">.</span><span class="n">V0</span><span class="si">}</span><span class="s2">, </span><span class="si">{</span><span class="n">R10K</span><span class="p">[</span><span class="n">V2</span><span class="p">][</span><span class="s1">'carriles'</span><span class="p">]</span><span class="si">}</span><span class="s2"> carriles, </span><span class="si">{</span><span class="n">R10K</span><span class="p">[</span><span class="n">V2</span><span class="p">][</span><span class="s1">'ciclos por bloque'</span><span class="p">]</span><span class="si">}</span><span class="s2"> ciclos por bloque, "</span>
+                 <span class="sa">f</span><span class="s2">"DIF → ×H̄ en orden bit invertido → DIT. La CD sola y la fusión hacen las mismas llamadas (</span><span class="si">{</span><span class="n">calls</span><span class="p">[</span><span class="mi">0</span><span class="p">][</span><span class="mi">0</span><span class="p">][</span><span class="mi">1</span><span class="p">][</span><span class="mi">0</span><span class="p">]</span><span class="si">}</span><span class="s2"> tramas de </span><span class="si">{</span><span class="n">w</span><span class="o">.</span><span class="n">L0</span><span class="si">}</span><span class="s2"> puntos), "</span>
+                 <span class="s2">"y una sola DIF sirve para los tres H̄: las salidas son iguales bit a bit a las de correr el grafo entero con cada uno."</span><span class="p">))</span>
+<span class="n">show</span><span class="p">([{</span><span class="s2">"parte del bloque"</span><span class="p">:</span> <span class="n">a</span><span class="p">,</span> <span class="s2">"¿cambia con la fusión?"</span><span class="p">:</span> <span class="n">b</span><span class="p">,</span> <span class="s2">"detalle"</span><span class="p">:</span> <span class="n">c</span><span class="p">}</span> <span class="k">for</span> <span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">,</span> <span class="n">c</span> <span class="ow">in</span> <span class="p">(</span>
+    <span class="p">(</span><span class="s2">"FFT DIF e IFFT DIT (mariposas, rotadores, FIFO)"</span><span class="p">,</span> <span class="s2">"no"</span><span class="p">,</span> <span class="s2">"los twiddles dependen de L y de la radix, no de H̄"</span><span class="p">),</span>
+    <span class="p">(</span><span class="s2">"(L, V), carriles, ciclos por bloque, reordenamientos"</span><span class="p">,</span> <span class="s2">"no"</span><span class="p">,</span> <span class="s2">"decisión 38"</span><span class="p">),</span>
+    <span class="p">(</span><span class="s2">"multiplicadores ×H̄"</span><span class="p">,</span> <span class="s2">"no"</span><span class="p">,</span> <span class="s2">"ya son complejos generales para la CD: 32 (16 carriles × 2 polarizaciones), 3 DSP cada uno"</span><span class="p">),</span>
+    <span class="p">(</span><span class="s2">"memoria de H̄ (ROM o registros, doble buffer)"</span><span class="p">,</span> <span class="s2">"no en tamaño"</span><span class="p">,</span> <span class="s2">"128 palabras complejas, como con la CD sola"</span><span class="p">),</span>
+    <span class="p">(</span><span class="s2">"**contenido de H̄**"</span><span class="p">,</span> <span class="s2">"**sí**"</span><span class="p">,</span> <span class="s2">"H_CD · H_ISI en lugar de H_CD: el módulo deja de ser 1"</span><span class="p">),</span>
+    <span class="p">(</span><span class="s2">"**carga de H̄**"</span><span class="p">,</span> <span class="s2">"**sí**"</span><span class="p">,</span> <span class="s2">"hay que recalcularlo y recargarlo al cambiar la CD o el perfil de ISI"</span><span class="p">))])</span>
+<span class="n">SH</span> <span class="o">=</span> <span class="p">[{</span><span class="s2">"H̄ (200 ps/nm)"</span><span class="p">:</span> <span class="n">nm</span><span class="p">,</span> <span class="s2">"módulo mín."</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">H</span><span class="p">)</span><span class="o">.</span><span class="n">min</span><span class="p">(),</span> <span class="s2">"módulo máx."</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">H</span><span class="p">)</span><span class="o">.</span><span class="n">max</span><span class="p">()}</span>
+      <span class="k">for</span> <span class="n">nm</span><span class="p">,</span> <span class="n">H</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">((</span><span class="s2">"CD sola"</span><span class="p">,</span> <span class="o">*</span><span class="p">(</span><span class="n">q</span><span class="o">.</span><span class="n">name</span> <span class="k">for</span> <span class="n">q</span> <span class="ow">in</span> <span class="n">P10</span><span class="p">)),</span> <span class="p">(</span><span class="n">H_CD</span><span class="p">,</span> <span class="o">*</span><span class="n">H_FU</span><span class="p">))]</span>
+<span class="n">show</span><span class="p">(</span><span class="n">SH</span><span class="p">,</span> <span class="n">digits</span><span class="o">=</span><span class="mi">3</span><span class="p">)</span>
+<span class="n">tic</span><span class="p">(</span><span class="s2">"10.1"</span><span class="p">,</span> <span class="n">t</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="jp-Cell-outputWrapper">
+<div class="jp-Collapser jp-OutputCollapser jp-Cell-outputCollapser">
+</div>
+<div class="jp-OutputArea jp-Cell-outputArea">
+<div class="jp-OutputArea-child">
+<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
+<div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-OutputArea-output" data-mime-type="text/markdown" tabindex="0">
+<p><strong>Misma FFT (asserts):</strong> L = 128, V = 32, 16 carriles, 8 ciclos por bloque, DIF → ×H̄ en orden bit invertido → DIT. La CD sola y la fusión hacen las mismas llamadas (1024 tramas de 128 puntos), y una sola DIF sirve para los tres H̄: las salidas son iguales bit a bit a las de correr el grafo entero con cada uno.</p>
+</div>
+</div>
+<div class="jp-OutputArea-child">
+<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
+<div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-OutputArea-output" data-mime-type="text/markdown" tabindex="0">
+<table>
+<thead>
+<tr>
+<th>parte del bloque</th>
+<th>¿cambia con la fusión?</th>
+<th>detalle</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>FFT DIF e IFFT DIT (mariposas, rotadores, FIFO)</td>
+<td>no</td>
+<td>los twiddles dependen de L y de la radix, no de H̄</td>
+</tr>
+<tr>
+<td>(L, V), carriles, ciclos por bloque, reordenamientos</td>
+<td>no</td>
+<td>decisión 38</td>
+</tr>
+<tr>
+<td>multiplicadores ×H̄</td>
+<td>no</td>
+<td>ya son complejos generales para la CD: 32 (16 carriles × 2 polarizaciones), 3 DSP cada uno</td>
+</tr>
+<tr>
+<td>memoria de H̄ (ROM o registros, doble buffer)</td>
+<td>no en tamaño</td>
+<td>128 palabras complejas, como con la CD sola</td>
+</tr>
+<tr>
+<td><strong>contenido de H̄</strong></td>
+<td><strong>sí</strong></td>
+<td>H_CD · H_ISI en lugar de H_CD: el módulo deja de ser 1</td>
+</tr>
+<tr>
+<td><strong>carga de H̄</strong></td>
+<td><strong>sí</strong></td>
+<td>hay que recalcularlo y recargarlo al cambiar la CD o el perfil de ISI</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<div class="jp-OutputArea-child">
+<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
+<div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-OutputArea-output" data-mime-type="text/markdown" tabindex="0">
+<table>
+<thead>
+<tr>
+<th>H̄ (200 ps/nm)</th>
+<th>módulo mín.</th>
+<th>módulo máx.</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>CD sola</td>
+<td>1</td>
+<td>1</td>
+</tr>
+<tr>
+<td>Bessel m = 4, B = 0.4·Rs</td>
+<td>0.526</td>
+<td>1.24</td>
+</tr>
+<tr>
+<td>Butterworth m = 4, B = 0.5·Rs</td>
+<td>0.383</td>
+<td>1.1</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+</div>
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=d31k-flo">
+<div class="jp-Cell-inputWrapper" tabindex="0">
+<div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
+</div>
+<div class="jp-InputArea jp-Cell-inputArea">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [39]:</div>
+<div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="cm-editor cm-s-jupyter">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">t</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">perf_counter</span><span class="p">()</span>
+<span class="n">S10</span> <span class="o">=</span> <span class="p">[]</span>
+<span class="k">for</span> <span class="n">q</span> <span class="ow">in</span> <span class="n">P10</span><span class="p">:</span>
+    <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="p">(</span><span class="kc">None</span><span class="p">,</span> <span class="n">CD200</span><span class="p">):</span>
+        <span class="n">H</span> <span class="o">=</span> <span class="n">w</span><span class="o">.</span><span class="n">hbar_fused</span><span class="p">(</span><span class="n">w</span><span class="o">.</span><span class="n">L0</span><span class="p">,</span> <span class="n">w</span><span class="o">.</span><span class="n">V0</span><span class="p">,</span> <span class="n">c</span><span class="p">,</span> <span class="n">q</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">w</span><span class="o">.</span><span class="n">RADIX_10</span><span class="p">:</span>
+            <span class="n">d</span><span class="p">,</span> <span class="n">dr</span> <span class="o">=</span> <span class="n">w</span><span class="o">.</span><span class="n">radix_diff</span><span class="p">(</span><span class="n">X</span><span class="p">,</span> <span class="n">H</span><span class="p">,</span> <span class="n">name</span><span class="p">)</span>
+            <span class="n">S10</span><span class="o">.</span><span class="n">append</span><span class="p">({</span><span class="s2">"perfil"</span><span class="p">:</span> <span class="n">q</span><span class="o">.</span><span class="n">name</span><span class="p">,</span> <span class="s2">"CD ps/nm"</span><span class="p">:</span> <span class="mi">0</span> <span class="k">if</span> <span class="n">c</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="mi">200</span><span class="p">,</span> <span class="s2">"radix"</span><span class="p">:</span> <span class="n">name</span><span class="p">,</span> <span class="s2">"dif. máx."</span><span class="p">:</span> <span class="n">d</span><span class="p">,</span> <span class="s2">"dif. máx. / RMS"</span><span class="p">:</span> <span class="n">dr</span><span class="p">})</span>
+<span class="k">assert</span> <span class="nb">max</span><span class="p">(</span><span class="n">r</span><span class="p">[</span><span class="s2">"dif. máx. / RMS"</span><span class="p">]</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">S10</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mf">1e-14</span>
+<span class="n">w</span><span class="o">.</span><span class="n">save_csv</span><span class="p">(</span><span class="n">S10</span><span class="p">,</span> <span class="s2">"T-11.10b_radix_flotante"</span><span class="p">)</span>
+<span class="n">display</span><span class="p">(</span><span class="n">Markdown</span><span class="p">(</span><span class="s2">"**T-11.10b · Bloque fusionado con cada grafo de FFT contra `numpy.fft`** (flotante; todas las muestras, peor de X e Y; modelos de `utils_09d`):"</span><span class="p">))</span>
+<span class="n">show</span><span class="p">(</span><span class="n">S10</span><span class="p">,</span> <span class="n">digits</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span>
+<span class="n">tic</span><span class="p">(</span><span class="s2">"10.2"</span><span class="p">,</span> <span class="n">t</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="jp-Cell-outputWrapper">
+<div class="jp-Collapser jp-OutputCollapser jp-Cell-outputCollapser">
+</div>
+<div class="jp-OutputArea jp-Cell-outputArea">
+<div class="jp-OutputArea-child">
+<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
+<div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-OutputArea-output" data-mime-type="text/markdown" tabindex="0">
+<p><strong>T-11.10b · Bloque fusionado con cada grafo de FFT contra <code>numpy.fft</code></strong> (flotante; todas las muestras, peor de X e Y; modelos de <code>utils_09d</code>):</p>
+</div>
+</div>
+<div class="jp-OutputArea-child">
+<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
+<div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-OutputArea-output" data-mime-type="text/markdown" tabindex="0">
+<table>
+<thead>
+<tr>
+<th>perfil</th>
+<th>CD ps/nm</th>
+<th>radix</th>
+<th>dif. máx.</th>
+<th>dif. máx. / RMS</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Bessel m = 4, B = 0.4·Rs</td>
+<td>0</td>
+<td>radix-2² (vigente)</td>
+<td>5.2e-16</td>
+<td>1.7e-15</td>
+</tr>
+<tr>
+<td>Bessel m = 4, B = 0.4·Rs</td>
+<td>0</td>
+<td>radix-4 (4·4·4·2)</td>
+<td>5.8e-16</td>
+<td>1.9e-15</td>
+</tr>
+<tr>
+<td>Bessel m = 4, B = 0.4·Rs</td>
+<td>0</td>
+<td>radix-2</td>
+<td>6e-16</td>
+<td>2e-15</td>
+</tr>
+<tr>
+<td>Bessel m = 4, B = 0.4·Rs</td>
+<td>200</td>
+<td>radix-2² (vigente)</td>
+<td>6e-16</td>
+<td>2e-15</td>
+</tr>
+<tr>
+<td>Bessel m = 4, B = 0.4·Rs</td>
+<td>200</td>
+<td>radix-4 (4·4·4·2)</td>
+<td>5.6e-16</td>
+<td>1.9e-15</td>
+</tr>
+<tr>
+<td>Bessel m = 4, B = 0.4·Rs</td>
+<td>200</td>
+<td>radix-2</td>
+<td>6.3e-16</td>
+<td>2.1e-15</td>
+</tr>
+<tr>
+<td>Butterworth m = 4, B = 0.5·Rs</td>
+<td>0</td>
+<td>radix-2² (vigente)</td>
+<td>5e-16</td>
+<td>1.7e-15</td>
+</tr>
+<tr>
+<td>Butterworth m = 4, B = 0.5·Rs</td>
+<td>0</td>
+<td>radix-4 (4·4·4·2)</td>
+<td>5.7e-16</td>
+<td>1.9e-15</td>
+</tr>
+<tr>
+<td>Butterworth m = 4, B = 0.5·Rs</td>
+<td>0</td>
+<td>radix-2</td>
+<td>5.9e-16</td>
+<td>2e-15</td>
+</tr>
+<tr>
+<td>Butterworth m = 4, B = 0.5·Rs</td>
+<td>200</td>
+<td>radix-2² (vigente)</td>
+<td>5.6e-16</td>
+<td>1.9e-15</td>
+</tr>
+<tr>
+<td>Butterworth m = 4, B = 0.5·Rs</td>
+<td>200</td>
+<td>radix-4 (4·4·4·2)</td>
+<td>5.9e-16</td>
+<td>2e-15</td>
+</tr>
+<tr>
+<td>Butterworth m = 4, B = 0.5·Rs</td>
+<td>200</td>
+<td>radix-2</td>
+<td>5.9e-16</td>
+<td>2e-15</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+</div>
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=d31k-tab">
+<div class="jp-Cell-inputWrapper" tabindex="0">
+<div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
+</div>
+<div class="jp-InputArea jp-Cell-inputArea">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [40]:</div>
+<div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="cm-editor cm-s-jupyter">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">NO_TW</span> <span class="o">=</span> <span class="s2">"no: los twiddles dependen de L y de la radix, no de H̄"</span>
+<span class="n">g</span> <span class="o">=</span> <span class="k">lambda</span> <span class="n">k</span><span class="p">,</span> <span class="n">f</span><span class="o">=</span><span class="nb">str</span><span class="p">:</span> <span class="p">{</span><span class="n">n_</span><span class="p">:</span> <span class="n">f</span><span class="p">(</span><span class="n">R10K</span><span class="p">[</span><span class="n">n_</span><span class="p">][</span><span class="n">k</span><span class="p">])</span> <span class="k">for</span> <span class="n">n_</span> <span class="ow">in</span> <span class="n">w</span><span class="o">.</span><span class="n">RADIX_10</span><span class="p">}</span>
+<span class="n">reg</span> <span class="o">=</span> <span class="k">lambda</span> <span class="n">k</span><span class="p">:</span> <span class="p">{</span><span class="n">n_</span><span class="p">:</span> <span class="nb">str</span><span class="p">(</span><span class="n">R10K</span><span class="p">[</span><span class="n">n_</span><span class="p">][</span><span class="n">k</span><span class="p">])</span> <span class="k">if</span> <span class="n">R10K</span><span class="p">[</span><span class="n">n_</span><span class="p">][</span><span class="n">k</span><span class="p">]</span> <span class="k">else</span> <span class="s2">"—"</span> <span class="k">for</span> <span class="n">n_</span> <span class="ow">in</span> <span class="n">w</span><span class="o">.</span><span class="n">RADIX_10</span><span class="p">}</span>
+<span class="n">T10</span> <span class="o">=</span> <span class="p">[</span>
+    <span class="p">{</span><span class="s2">"magnitud"</span><span class="p">:</span> <span class="s2">"DSP"</span><span class="p">,</span> <span class="o">**</span><span class="n">g</span><span class="p">(</span><span class="s2">"DSP"</span><span class="p">),</span> <span class="s2">"¿cambia con la fusión?"</span><span class="p">:</span> <span class="s2">"no: mismos rotadores y mismos 96 DSP de ×H̄, que ya son multiplicadores complejos generales"</span><span class="p">,</span> <span class="s2">"fuente"</span><span class="p">:</span> <span class="s2">"T-E17"</span><span class="p">},</span>
+    <span class="p">{</span><span class="s2">"magnitud"</span><span class="p">:</span> <span class="s2">"rotadores en DSP, por transformada"</span><span class="p">,</span> <span class="o">**</span><span class="n">g</span><span class="p">(</span><span class="s2">"rotadores en DSP"</span><span class="p">),</span> <span class="s2">"¿cambia con la fusión?"</span><span class="p">:</span> <span class="n">NO_TW</span><span class="p">,</span> <span class="s2">"fuente"</span><span class="p">:</span> <span class="s2">"T-E17"</span><span class="p">},</span>
+    <span class="p">{</span><span class="s2">"magnitud"</span><span class="p">:</span> <span class="s2">"LUT"</span><span class="p">,</span> <span class="o">**</span><span class="n">g</span><span class="p">(</span><span class="s2">"LUT"</span><span class="p">),</span> <span class="s2">"¿cambia con la fusión?"</span><span class="p">:</span> <span class="s2">"no: misma lógica; la memoria de H̄ tiene el mismo tamaño y otro contenido"</span><span class="p">,</span> <span class="s2">"fuente"</span><span class="p">:</span> <span class="s2">"T-E17"</span><span class="p">},</span>
+    <span class="p">{</span><span class="s2">"magnitud"</span><span class="p">:</span> <span class="s2">"LUT, con registro interno en la mariposa"</span><span class="p">,</span> <span class="o">**</span><span class="n">reg</span><span class="p">(</span><span class="s2">"LUT reg"</span><span class="p">),</span> <span class="s2">"¿cambia con la fusión?"</span><span class="p">:</span> <span class="s2">"no: ídem"</span><span class="p">,</span> <span class="s2">"fuente"</span><span class="p">:</span> <span class="s2">"T-E19"</span><span class="p">},</span>
+    <span class="p">{</span><span class="s2">"magnitud"</span><span class="p">:</span> <span class="s2">"FF"</span><span class="p">,</span> <span class="o">**</span><span class="n">g</span><span class="p">(</span><span class="s2">"FF"</span><span class="p">),</span> <span class="s2">"¿cambia con la fusión?"</span><span class="p">:</span> <span class="s2">"no: mismos registros y FIFO"</span><span class="p">,</span> <span class="s2">"fuente"</span><span class="p">:</span> <span class="s2">"T-E17"</span><span class="p">},</span>
+    <span class="p">{</span><span class="s2">"magnitud"</span><span class="p">:</span> <span class="s2">"FF, con registro interno en la mariposa"</span><span class="p">,</span> <span class="o">**</span><span class="n">reg</span><span class="p">(</span><span class="s2">"FF reg"</span><span class="p">),</span> <span class="s2">"¿cambia con la fusión?"</span><span class="p">:</span> <span class="s2">"no: ídem"</span><span class="p">,</span> <span class="s2">"fuente"</span><span class="p">:</span> <span class="s2">"T-E19"</span><span class="p">},</span>
+    <span class="p">{</span><span class="s2">"magnitud"</span><span class="p">:</span> <span class="s2">"rotadores W8 en LUT, por transformada (const. / mux / var.)"</span><span class="p">,</span> <span class="o">**</span><span class="n">g</span><span class="p">(</span><span class="s2">"W8"</span><span class="p">),</span> <span class="s2">"¿cambia con la fusión?"</span><span class="p">:</span> <span class="n">NO_TW</span><span class="p">,</span> <span class="s2">"fuente"</span><span class="p">:</span> <span class="s2">"T-E17"</span><span class="p">},</span>
+    <span class="p">{</span><span class="s2">"magnitud"</span><span class="p">:</span> <span class="s2">"holgura de la mariposa a 375 MHz [ns] (medida)"</span><span class="p">,</span> <span class="o">**</span><span class="n">g</span><span class="p">(</span><span class="s2">"WNS 375"</span><span class="p">,</span> <span class="k">lambda</span> <span class="n">v</span><span class="p">:</span> <span class="n">n</span><span class="p">(</span><span class="n">v</span><span class="p">,</span> <span class="s2">"+.3f"</span><span class="p">)),</span> <span class="s2">"¿cambia con la fusión?"</span><span class="p">:</span> <span class="s2">"no: la mariposa no ve H̄"</span><span class="p">,</span> <span class="s2">"fuente"</span><span class="p">:</span> <span class="s2">"T-E19a"</span><span class="p">},</span>
+    <span class="p">{</span><span class="s2">"magnitud"</span><span class="p">:</span> <span class="s2">"holgura de la mariposa a 184,32 MHz [ns] (estimada)"</span><span class="p">,</span> <span class="o">**</span><span class="n">g</span><span class="p">(</span><span class="s2">"WNS 184 est."</span><span class="p">,</span> <span class="k">lambda</span> <span class="n">v</span><span class="p">:</span> <span class="n">n</span><span class="p">(</span><span class="n">v</span><span class="p">,</span> <span class="s2">"+.2f"</span><span class="p">)),</span> <span class="s2">"¿cambia con la fusión?"</span><span class="p">:</span> <span class="s2">"no: la mariposa no ve H̄"</span><span class="p">,</span> <span class="s2">"fuente"</span><span class="p">:</span> <span class="s2">"T-E19a + diferencia de período"</span><span class="p">},</span>
+    <span class="p">{</span><span class="s2">"magnitud"</span><span class="p">:</span> <span class="s2">"latencia del bloque [ciclos] (modelo)"</span><span class="p">,</span> <span class="o">**</span><span class="n">g</span><span class="p">(</span><span class="s2">"latencia"</span><span class="p">),</span> <span class="s2">"¿cambia con la fusión?"</span><span class="p">:</span> <span class="s2">"no: mismo camino de datos; la ISI no agrega etapas"</span><span class="p">,</span> <span class="s2">"fuente"</span><span class="p">:</span> <span class="s2">"cd_count_mixed (modelo de T-E16a)"</span><span class="p">},</span>
+<span class="p">]</span>
+<span class="n">w</span><span class="o">.</span><span class="n">save_csv</span><span class="p">(</span><span class="n">T10</span><span class="p">,</span> <span class="s2">"T-11.10_radix_bloque_fusionado"</span><span class="p">)</span>
+<span class="n">display</span><span class="p">(</span><span class="n">Markdown</span><span class="p">(</span><span class="s2">"**T-11.10 · Lo que depende de la radix, con el bloque fusionado** (CD completa, 2 polarizaciones, 16 carriles, (W_d, W_c) = (17, 12); estimación por conteo calibrado):"</span><span class="p">))</span>
+<span class="n">show</span><span class="p">(</span><span class="n">T10</span><span class="p">)</span>
+<span class="n">display</span><span class="p">(</span><span class="n">Markdown</span><span class="p">(</span><span class="sa">f</span><span class="s2">"""- **Holgura:** las dos mariposas se sintetizaron sueltas y a 375 MHz, la radix-2 con W = 18 y la radix-4 con W = 17. La radix-2 y la radix-2² usan la misma mariposa.</span>
+<span class="s2">  A 184,32 MHz **no hay síntesis**: es el valor medido más </span><span class="si">{</span><span class="n">n</span><span class="p">(</span><span class="mf">1e3</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">w</span><span class="o">.</span><span class="n">F_CLK</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mf">1e3</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">w</span><span class="o">.</span><span class="n">F_SYN</span><span class="p">,</span><span class="w"> </span><span class="s2">".3f"</span><span class="p">)</span><span class="si">}</span><span class="s2"> ns de período.</span>
+<span class="s2">- **Latencia:** T-E16a solo publica los </span><span class="si">{</span><span class="n">R10K</span><span class="p">[</span><span class="n">V2</span><span class="p">][</span><span class="s2">"latencia"</span><span class="p">]</span><span class="si">}</span><span class="s2"> ciclos de la radix-2². Las otras dos salen de la misma función, sin registro interno en la mariposa radix-4."""</span><span class="p">))</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="jp-Cell-outputWrapper">
+<div class="jp-Collapser jp-OutputCollapser jp-Cell-outputCollapser">
+</div>
+<div class="jp-OutputArea jp-Cell-outputArea">
+<div class="jp-OutputArea-child">
+<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
+<div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-OutputArea-output" data-mime-type="text/markdown" tabindex="0">
+<p><strong>T-11.10 · Lo que depende de la radix, con el bloque fusionado</strong> (CD completa, 2 polarizaciones, 16 carriles, (W_d, W_c) = (17, 12); estimación por conteo calibrado):</p>
+</div>
+</div>
+<div class="jp-OutputArea-child">
+<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
+<div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-OutputArea-output" data-mime-type="text/markdown" tabindex="0">
+<table>
+<thead>
+<tr>
+<th>magnitud</th>
+<th>radix-2² (vigente)</th>
+<th>radix-4 (4·4·4·2)</th>
+<th>radix-2</th>
+<th>¿cambia con la fusión?</th>
+<th>fuente</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>DSP</td>
+<td>492</td>
+<td>420</td>
+<td>636</td>
+<td>no: mismos rotadores y mismos 96 DSP de ×H̄, que ya son multiplicadores complejos generales</td>
+<td>T-E17</td>
+</tr>
+<tr>
+<td>rotadores en DSP, por transformada</td>
+<td>33</td>
+<td>27</td>
+<td>45</td>
+<td>no: los twiddles dependen de L y de la radix, no de H̄</td>
+<td>T-E17</td>
+</tr>
+<tr>
+<td>LUT</td>
+<td>28251</td>
+<td>26103</td>
+<td>31571</td>
+<td>no: misma lógica; la memoria de H̄ tiene el mismo tamaño y otro contenido</td>
+<td>T-E17</td>
+</tr>
+<tr>
+<td>LUT, con registro interno en la mariposa</td>
+<td>—</td>
+<td>27543</td>
+<td>—</td>
+<td>no: ídem</td>
+<td>T-E19</td>
+</tr>
+<tr>
+<td>FF</td>
+<td>50758</td>
+<td>44732</td>
+<td>52044</td>
+<td>no: mismos registros y FIFO</td>
+<td>T-E17</td>
+</tr>
+<tr>
+<td>FF, con registro interno en la mariposa</td>
+<td>—</td>
+<td>51550</td>
+<td>—</td>
+<td>no: ídem</td>
+<td>T-E19</td>
+</tr>
+<tr>
+<td>rotadores W8 en LUT, por transformada (const. / mux / var.)</td>
+<td>4 / 0 / 2</td>
+<td>4 / 2 / 1</td>
+<td>6 / 2 / 2</td>
+<td>no: los twiddles dependen de L y de la radix, no de H̄</td>
+<td>T-E17</td>
+</tr>
+<tr>
+<td>holgura de la mariposa a 375 MHz [ns] (medida)</td>
+<td>+1,765</td>
+<td>+0,265</td>
+<td>+1,765</td>
+<td>no: la mariposa no ve H̄</td>
+<td>T-E19a</td>
+</tr>
+<tr>
+<td>holgura de la mariposa a 184,32 MHz [ns] (estimada)</td>
+<td>+4,52</td>
+<td>+3,02</td>
+<td>+4,52</td>
+<td>no: la mariposa no ve H̄</td>
+<td>T-E19a + diferencia de período</td>
+</tr>
+<tr>
+<td>latencia del bloque [ciclos] (modelo)</td>
+<td>58</td>
+<td>46</td>
+<td>68</td>
+<td>no: mismo camino de datos; la ISI no agrega etapas</td>
+<td>cd_count_mixed (modelo de T-E16a)</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<div class="jp-OutputArea-child">
+<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
+<div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-OutputArea-output" data-mime-type="text/markdown" tabindex="0">
+<ul>
+<li><strong>Holgura:</strong> las dos mariposas se sintetizaron sueltas y a 375 MHz, la radix-2 con W = 18 y la radix-4 con W = 17. La radix-2 y la radix-2² usan la misma mariposa.
+A 184,32 MHz <strong>no hay síntesis</strong>: es el valor medido más 2,759 ns de período.</li>
+<li><strong>Latencia:</strong> T-E16a solo publica los 58 ciclos de la radix-2². Las otras dos salen de la misma función, sin registro interno en la mariposa radix-4.</li>
+</ul>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=d31k-pf">
+<div class="jp-Cell-inputWrapper" tabindex="0">
+<div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
+</div>
+<div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
+</div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
+<h3 id="Pendiente-para-la-etapa-de-punto-fijo-(no-se-simula-ac%C3%A1)">Pendiente para la etapa de punto fijo (no se simula acá)<a class="anchor-link" href="#Pendiente-para-la-etapa-de-punto-fijo-(no-se-simula-ac%C3%A1)">¶</a></h3><p><strong>Ruido de cuantización de la FFT contra la atenuación de la ISI en H̄.</strong> Depende de la radix y la fusión lo puede cambiar:</p>
+<ul>
+<li><strong>Dónde se redondea:</strong> la radix-2 y la radix-2² redondean en cada capa de mariposas; la radix-4, una vez por mariposa de 4 entradas. A eso se suman los redondeos de los rotadores.</li>
+<li><strong>Qué agrega la fusión:</strong> con la CD sola |H̄| = 1 y el ruido de la FFT directa pasa entero, igual que la señal. Con la ISI, H̄ atenúa las frecuencias altas: atenúa también el ruido de la FFT directa, pero no el de la IFFT, que se compara con una salida más chica en esas frecuencias.</li>
+<li><strong>Anchos sin verificar con el H̄ fusionado:</strong> W<sub>c</sub> = 12 (rotadores) y el ancho de H̄. En el modelo bit a bit son dos parámetros distintos: <code>CdFixedConfig</code> usa W<sub>t</sub> = W<sub>c</sub> = 12 para los rotadores y W<sub>h</sub> = 18 para H̄.</li>
+</ul>
+<p>La SQNR por radix de E17 es de la CD sola: no vale como evidencia para el bloque fusionado.</p>
+</div>
+</div>
+</div>
+</div><div class="jp-Cell jp-CodeCell jp-Notebook-cell" id="cell-id=d31k-obs">
+<div class="jp-Cell-inputWrapper" tabindex="0">
+<div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
+</div>
+<div class="jp-InputArea jp-Cell-inputArea">
+<div class="jp-InputPrompt jp-InputArea-prompt">In [41]:</div>
+<div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
+<div class="cm-editor cm-s-jupyter">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">a</span><span class="p">,</span> <span class="n">b</span> <span class="o">=</span> <span class="n">R10K</span><span class="p">[</span><span class="n">V2</span><span class="p">],</span> <span class="n">R10K</span><span class="p">[</span><span class="n">R4</span><span class="p">]</span>
+<span class="n">mx</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">r</span><span class="p">[</span><span class="s2">"dif. máx. / RMS"</span><span class="p">]</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">S10</span><span class="p">)</span>
+<span class="n">obs</span><span class="p">(</span><span class="sa">f</span><span class="s2">"**La fusión no cambia la comparación de radix.** La FFT es la misma y solo cambian el contenido y la carga de H̄: ninguna fila de T-11.10 se mueve. "</span>
+    <span class="sa">f</span><span class="s2">"En flotante la radix tampoco cambia la salida (peor diferencia contra `numpy.fft`: </span><span class="si">{</span><span class="n">n</span><span class="p">(</span><span class="n">mx</span><span class="p">,</span><span class="w"> </span><span class="s1">'.1e'</span><span class="p">)</span><span class="si">}</span><span class="s2"> del RMS)."</span><span class="p">,</span>
+    <span class="sa">f</span><span class="s2">"**La radix-2² sigue vigente para el bloque fusionado porque la decisión 38 no depende de H̄, no porque sea la de menor costo.** "</span>
+    <span class="sa">f</span><span class="s2">"La radix-4 4·4·4·2 usa </span><span class="si">{</span><span class="n">a</span><span class="p">[</span><span class="s1">'DSP'</span><span class="p">]</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">b</span><span class="p">[</span><span class="s1">'DSP'</span><span class="p">]</span><span class="si">}</span><span class="s2"> DSP, </span><span class="si">{</span><span class="n">a</span><span class="p">[</span><span class="s1">'LUT'</span><span class="p">]</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">b</span><span class="p">[</span><span class="s1">'LUT'</span><span class="p">]</span><span class="si">}</span><span class="s2"> LUT y </span><span class="si">{</span><span class="n">a</span><span class="p">[</span><span class="s1">'FF'</span><span class="p">]</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">b</span><span class="p">[</span><span class="s1">'FF'</span><span class="p">]</span><span class="si">}</span><span class="s2"> FF menos (</span><span class="si">{</span><span class="n">b</span><span class="p">[</span><span class="s1">'DSP'</span><span class="p">]</span><span class="si">}</span><span class="s2"> contra </span><span class="si">{</span><span class="n">a</span><span class="p">[</span><span class="s1">'DSP'</span><span class="p">]</span><span class="si">}</span><span class="s2"> DSP) y </span><span class="si">{</span><span class="n">a</span><span class="p">[</span><span class="s1">'latencia'</span><span class="p">]</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">b</span><span class="p">[</span><span class="s1">'latencia'</span><span class="p">]</span><span class="si">}</span><span class="s2"> ciclos menos de latencia. "</span>
+    <span class="sa">f</span><span class="s2">"Su mariposa cierra 375 MHz con solo </span><span class="si">{</span><span class="n">n</span><span class="p">(</span><span class="n">b</span><span class="p">[</span><span class="s1">'WNS 375'</span><span class="p">],</span><span class="w"> </span><span class="s1">'+.3f'</span><span class="p">)</span><span class="si">}</span><span class="s2"> ns, contra </span><span class="si">{</span><span class="n">n</span><span class="p">(</span><span class="n">a</span><span class="p">[</span><span class="s1">'WNS 375'</span><span class="p">],</span><span class="w"> </span><span class="s1">'+.3f'</span><span class="p">)</span><span class="si">}</span><span class="s2"> ns; a 184,32 MHz se estiman </span><span class="si">{</span><span class="n">n</span><span class="p">(</span><span class="n">b</span><span class="p">[</span><span class="s1">'WNS 184 est.'</span><span class="p">],</span><span class="w"> </span><span class="s1">'+.2f'</span><span class="p">)</span><span class="si">}</span><span class="s2"> ns, así que el margen deja de ser un argumento fuerte en contra. "</span>
+    <span class="sa">f</span><span class="s2">"Si necesitara el registro interno, conservaría el ahorro de DSP y </span><span class="si">{</span><span class="n">a</span><span class="p">[</span><span class="s1">'LUT'</span><span class="p">]</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">b</span><span class="p">[</span><span class="s1">'LUT reg'</span><span class="p">]</span><span class="si">}</span><span class="s2"> LUT, con </span><span class="si">{</span><span class="n">b</span><span class="p">[</span><span class="s1">'FF reg'</span><span class="p">]</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">a</span><span class="p">[</span><span class="s1">'FF'</span><span class="p">]</span><span class="si">}</span><span class="s2"> FF más. "</span>
+    <span class="s2">"Sigue como propuesta para el equipo, igual que con la CD sola; falta implementar una transformada completa."</span><span class="p">,</span>
+    <span class="sa">f</span><span class="s2">"**Queda para punto fijo** el ruido de cada radix con el H̄ fusionado. Con la CD sola E17 dio </span><span class="si">{</span><span class="n">a</span><span class="p">[</span><span class="s1">'SQNR'</span><span class="p">]</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s1">' / '</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s1">'.'</span><span class="p">,</span><span class="w"> </span><span class="s1">','</span><span class="p">)</span><span class="si">}</span><span class="s2"> dB en la radix-2² y </span><span class="si">{</span><span class="n">b</span><span class="p">[</span><span class="s1">'SQNR'</span><span class="p">]</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s1">' / '</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s1">'.'</span><span class="p">,</span><span class="w"> </span><span class="s1">','</span><span class="p">)</span><span class="si">}</span><span class="s2"> dB en la radix-4 (RMS 0,20), "</span>
+    <span class="sa">f</span><span class="s2">"con </span><span class="si">{</span><span class="n">a</span><span class="p">[</span><span class="s1">'redondeos'</span><span class="p">]</span><span class="si">}</span><span class="s2"> y </span><span class="si">{</span><span class="n">b</span><span class="p">[</span><span class="s1">'redondeos'</span><span class="p">]</span><span class="si">}</span><span class="s2"> redondeos por camino (FFT / IFFT). Con la ISI, |H̄| baja hasta </span><span class="si">{</span><span class="n">n</span><span class="p">(</span><span class="nb">min</span><span class="p">(</span><span class="n">r</span><span class="p">[</span><span class="s1">'módulo mín.'</span><span class="p">]</span><span class="w"> </span><span class="k">for</span><span class="w"> </span><span class="n">r</span><span class="w"> </span><span class="ow">in</span><span class="w"> </span><span class="n">SH</span><span class="p">),</span><span class="w"> </span><span class="s1">'.3f'</span><span class="p">)</span><span class="si">}</span><span class="s2"> en los dos perfiles probados, y ese caso no está medido."</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="jp-Cell-outputWrapper">
+<div class="jp-Collapser jp-OutputCollapser jp-Cell-outputCollapser">
+</div>
+<div class="jp-OutputArea jp-Cell-outputArea">
+<div class="jp-OutputArea-child">
+<div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
+<div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-OutputArea-output" data-mime-type="text/markdown" tabindex="0">
+<p><strong>Observaciones</strong></p>
+<ul>
+<li><strong>La fusión no cambia la comparación de radix.</strong> La FFT es la misma y solo cambian el contenido y la carga de H̄: ninguna fila de T-11.10 se mueve. En flotante la radix tampoco cambia la salida (peor diferencia contra <code>numpy.fft</code>: 2,1e-15 del RMS).</li>
+<li><strong>La radix-2² sigue vigente para el bloque fusionado porque la decisión 38 no depende de H̄, no porque sea la de menor costo.</strong> La radix-4 4·4·4·2 usa 72 DSP, 2148 LUT y 6026 FF menos (420 contra 492 DSP) y 12 ciclos menos de latencia. Su mariposa cierra 375 MHz con solo +0,265 ns, contra +1,765 ns; a 184,32 MHz se estiman +3,02 ns, así que el margen deja de ser un argumento fuerte en contra. Si necesitara el registro interno, conservaría el ahorro de DSP y 708 LUT, con 792 FF más. Sigue como propuesta para el equipo, igual que con la CD sola; falta implementar una transformada completa.</li>
+<li><strong>Queda para punto fijo</strong> el ruido de cada radix con el H̄ fusionado. Con la CD sola E17 dio 67,2 dB en la radix-2² y 67,2 dB en la radix-4 (RMS 0,20), con 7 / 6 y 6 / 6 redondeos por camino (FFT / IFFT). Con la ISI, |H̄| baja hasta 0,383 en los dos perfiles probados, y ese caso no está medido.</li>
+</ul>
+</div>
+</div>
+</div>
+</div>
+</div>
 <div class="jp-Cell jp-MarkdownCell jp-Notebook-cell" id="cell-id=39">
 <div class="jp-Cell-inputWrapper" tabindex="0">
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
@@ -12196,7 +12712,7 @@ a.anchor-link {
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [38]:</div>
+<div class="jp-InputPrompt jp-InputArea-prompt">In [42]:</div>
 <div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="cm-editor cm-s-jupyter">
 <div class="highlight hl-ipython3"><pre><span></span><span class="n">wT</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">S1</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="k">lambda</span> <span class="n">r</span><span class="p">:</span> <span class="n">r</span><span class="p">[</span><span class="s2">"NRMSE T"</span><span class="p">]);</span> <span class="n">wF</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">S1</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="k">lambda</span> <span class="n">r</span><span class="p">:</span> <span class="n">r</span><span class="p">[</span><span class="s2">"NRMSE F"</span><span class="p">])</span>
@@ -12272,7 +12788,7 @@ a.anchor-link {
 <div class="jp-Collapser jp-InputCollapser jp-Cell-inputCollapser">
 </div>
 <div class="jp-InputArea jp-Cell-inputArea">
-<div class="jp-InputPrompt jp-InputArea-prompt">In [39]:</div>
+<div class="jp-InputPrompt jp-InputArea-prompt">In [43]:</div>
 <div class="jp-CodeMirrorEditor jp-Editor jp-InputArea-editor" data-type="inline">
 <div class="cm-editor cm-s-jupyter">
 <div class="highlight hl-ipython3"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">subprocess</span>
@@ -12307,67 +12823,67 @@ a.anchor-link {
 <tbody>
 <tr>
 <td>señal</td>
-<td>1.5</td>
+<td>0.6</td>
 </tr>
 <tr>
 <td>1 tiempo</td>
-<td>0.9</td>
+<td>0.8</td>
 </tr>
 <tr>
 <td>1 frecuencia</td>
-<td>8</td>
+<td>4.5</td>
 </tr>
 <tr>
 <td>2 EVM</td>
-<td>3.2</td>
+<td>1.5</td>
 </tr>
 <tr>
 <td>2 figura</td>
-<td>7.3</td>
+<td>3.3</td>
 </tr>
 <tr>
 <td>2b figura</td>
-<td>9.4</td>
+<td>4</td>
 </tr>
 <tr>
 <td>3a</td>
-<td>12.4</td>
+<td>5.4</td>
 </tr>
 <tr>
 <td>3b</td>
-<td>6.5</td>
+<td>3.3</td>
 </tr>
 <tr>
 <td>3b2</td>
-<td>0.7</td>
+<td>0.3</td>
 </tr>
 <tr>
 <td>3d</td>
-<td>39.9</td>
+<td>19.3</td>
 </tr>
 <tr>
 <td>4</td>
-<td>3.4</td>
+<td>1.6</td>
 </tr>
 <tr>
 <td>5</td>
-<td>2</td>
-</tr>
-<tr>
-<td>6</td>
 <td>0.9</td>
 </tr>
 <tr>
+<td>6</td>
+<td>0.4</td>
+</tr>
+<tr>
 <td>6b</td>
-<td>7.9</td>
+<td>3.5</td>
 </tr>
 <tr>
 <td>7a</td>
-<td>20.8</td>
+<td>9.1</td>
 </tr>
 <tr>
 <td>7b</td>
-<td>5.2</td>
+<td>2.5</td>
 </tr>
 <tr>
 <td>9 tablas</td>
@@ -12375,15 +12891,23 @@ a.anchor-link {
 </tr>
 <tr>
 <td>9 figura</td>
-<td>0.8</td>
+<td>0.3</td>
 </tr>
 <tr>
 <td>9b figura</td>
-<td>1</td>
+<td>0.4</td>
+</tr>
+<tr>
+<td>10.1</td>
+<td>0.3</td>
+</tr>
+<tr>
+<td>10.2</td>
+<td>0.5</td>
 </tr>
 <tr>
 <td>total</td>
-<td>145</td>
+<td>69.7</td>
 </tr>
 </tbody>
 </table>

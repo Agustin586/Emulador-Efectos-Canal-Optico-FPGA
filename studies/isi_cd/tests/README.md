@@ -10,6 +10,7 @@ Cruces del núcleo contra los modelos de los notebooks de estudio. Importan las 
 | `test_os_common_d32h.py` | D3.2h: `utils_09.os_apply`, `utils_09.os_hbar` y `utils_10.hbar` son `cd_overlap_save` y `cd_hbar` del golden, bit a bit, en las 7 (L, V) de E20 |
 | `test_d34_peak_margin.py` | D3.4: regla de margen de la decisión 34 con la señal común a RMS 0,20: pico por componente ≤ 0,95 a la salida de la CD (128, 32), de la ISI en modo hardware y de la cascada en los dos órdenes; peor caso 0,9345 |
 | `test_d31_utils11.py` | D3.1 (`utils_11`, notebook 11): H̄ de la CD igual al de `ChromaticDispersion`; H<sub>ISI</sub> es la DTFT del perfil sin truncar; F (ISI en frecuencia) más cerca de la referencia que T (FIR K = 12) en los 9 perfiles; F+CD cumple 1e-2 a 200 ps/nm; bypass de cuatro modos con latencia V/2; conmutación; eco complejo exacto en frecuencia, eco largo con 200 ps/nm fuera de V, Butterworth m = 8 necesita más de 12 coeficientes; D3.1b: EVM de cada modo del bloque fusionado a ≤ 0,1 puntos de la referencia ideal |
+| `test_d31k_utils11.py` | D3.1k (sección 10 del notebook 11): el bloque fusionado usa las mismas FFT que la CD sola; los grafos radix-2², radix-4 y radix-2 dan la salida de `numpy.fft` con el H̄ fusionado; T-11.10 coincide con T-E17, T-E19a y T-E16a |
 | `test_e21_utils10.py` | Desglose de E21: la CD (128, 32) suma 492 DSP / 28 251 LUT / 50 758 FF y la ISI 216 DSP / 18 519 LUT / 23 173 FF (los totales de E16); cantidades de piezas; el conteo de las piezas sintetizadas es el de T-E9c |
 
 ```bash

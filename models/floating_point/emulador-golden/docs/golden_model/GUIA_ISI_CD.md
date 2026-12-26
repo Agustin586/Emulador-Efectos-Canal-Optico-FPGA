@@ -1165,6 +1165,18 @@ jupyter nbconvert --to notebook --execute --inplace notebooks/02_isi_generica.ip
 - **Tiempo:** el barrido tardaba ~52 s (`meta.json` de D3.1h).
 - **Listo cuando:** el notebook corre, `informe.html` está regenerado y el pytest completo pasa.
 
+**D3.1k · Notebook 11: radix de la FFT del bloque fusionado** (pedido de Wanda, 2026-12-26; sección 10 del notebook 11; `fft_calls`, `shared_fft_outputs`, `radix_diff` y `radix_table` en `utils_11.py`; test nuevo `studies/isi_cd/tests/test_d31k_utils11.py`; solo flotante; sin cambios en el núcleo, en `emulador-fixed` ni en archivos compartidos; sin Vivado; no cambia ninguna decisión)
+- **Pregunta:** ¿la comparación de radix de E17 y D2.13 (notebook 09) cambia si el bloque de la CD también aplica la ISI?
+- **Misma FFT (asserts):** la CD sola y la fusión hacen las mismas FFT e IFFT (L = 128, V = 32, 16 carriles, 8 ciclos por bloque, DIF → ×H̄ → DIT). Con una sola DIF para los distintos H̄ salen las mismas salidas, bit a bit. Solo cambian el contenido de H̄ y su carga.
+- **Flotante (T-11.10b):** el bloque fusionado con los grafos radix-2², radix-4 4·4·4·2 y radix-2 de `utils_09d` (Bessel B = 0,4·R<sub>s</sub> y Butterworth B = 0,5·R<sub>s</sub>, 0 y 200 ps/nm) difiere de `numpy.fft` en 2,1e-15 del RMS como máximo.
+- **Lo que depende de la radix (T-11.10), leído de T-E17, T-E19 y T-E19a:** ninguna fila cambia con la fusión.
+  - Radix-2² vigente: 492 DSP, 28 251 LUT y 50 758 FF. Radix-4 4·4·4·2: 420, 26 103 y 44 732. Radix-2: 636, 31 571 y 52 044.
+  - Holgura de la mariposa a 375 MHz, medida: +1,765 ns (radix-2, W = 18) y +0,265 ns (radix-4, W = 17). A 184,32 MHz **no hay síntesis**; sumando la diferencia de período se estiman +4,52 y +3,02 ns.
+  - Latencia: 58, 46 y 68 ciclos. T-E16a solo publica la primera; las otras salen de la misma función (`utils_09d.cd_count_mixed`).
+- **Conclusión:** la radix-2² sigue vigente (decisión 38) y la radix-4 4·4·4·2 sigue como propuesta, con menos DSP, LUT, FF y latencia. La fusión no aporta argumentos a favor ni en contra de ninguna.
+- **Pendiente de punto fijo:** el ruido de la FFT por radix con el H̄ fusionado (checklist).
+- **Listo cuando:** la sección 10 corre, `informe.html` está regenerado y el pytest completo pasa.
+
 **D3.4 · Decisión 34 como regla de margen de pico** (decidida por Wanda, 2026-12-06; solo flotante; sin cambios en el núcleo ni en archivos compartidos)
 - **Decisión:** la 42 fija el nivel de la interfaz (RMS 0,20 por componente a la entrada de cada bloque); la 34 pasa a ser regla de margen: pico por componente ≤ 0,95 a la salida de cada bloque, en todo su rango, con ese nivel a la entrada. Si un bloque no la cumple, se informa y se decide. El pico 0,95 de los tests de `emulador-fixed` queda como estímulo de estrés de la aritmética (solo cambiaron sus docstrings).
 - **Verificación** (señal común X e Y, RMS 0,20, pico de entrada 0,5583; `ChromaticDispersion` (128, 32) e `ISI` en modo hardware; cascada con 200 ps/nm y con la esquina de mayor CD, en los dos órdenes, de la que se informa el peor):
@@ -1376,7 +1388,9 @@ Cada casilla es una tarea atómica: un commit y un push (ver §3.0). Se marca en
 - [x] D3.1h · Notebook 11: G-E9a con la configuración vigente (sección 9b, G-11.9b, T-11.9c; estimación): con P = 12 la fusión ahorra 216 DSP y 18 519 LUT, y las dos opciones quedan muy por debajo de los criterios de diseño
 - [x] D3.1i · Notebook 11: por qué la fusión da menos error que la CD sola (nota en la sección 3, T-11.3b2): el 82 % del error de la CD sola está fuera de banda y la ISI lo atenúa; con (128, 32) gana en los tres perfiles, pero no en todas las configuraciones
 - [x] D3.1j · Notebook 11: sin el barrido de alcance en CD (sección 3c, T-11.3c); la sección 9 informa el error en el rango nominal de 0 a 200 ps/nm
+- [x] D3.1k · Notebook 11: radix de la FFT del bloque fusionado (sección 10, T-11.10, T-11.10b): la fusión usa la misma FFT y no cambia la comparación de E17; sigue radix-2² (decisión 38), con radix-4 4·4·4·2 como propuesta
 - [ ] Etapa de punto fijo: mover `fixed_out`, `radix_fixed` y `golden_fixed` de `studies/isi_cd/notebooks/utils_10.py` a `emulador-fixed` (con el test de la decisión 42)
+- [ ] Etapa de punto fijo: ruido de cuantización de la FFT por radix (dónde redondea cada una) contra la atenuación que suma la ISI en H̄; verificar W<sub>c</sub> = 12 (rotadores) y el ancho de H̄ (W<sub>h</sub> = 18 en `CdFixedConfig`) con el H̄ fusionado (D3.1k)
 - [x] D3.2k · E20.4 y E20.7 sin compensador: EVM contra la CD ideal (criterio 4 de la decisión 43), tabla con 6 decimales; las 7 (L, V) son equivalentes
 - [x] D3.2j · Notebook 10 como fuente (se edita directamente); utils de punto fijo de `utils_10` documentadas
 - [x] D3.2i · Notebook 10 sin punto fijo (E20.1, E20.6 y E20.7 solo en flotante)

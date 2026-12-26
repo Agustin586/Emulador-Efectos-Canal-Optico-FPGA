@@ -1,0 +1,11 @@
+magnitud,radix-2² (vigente),radix-4 (4·4·4·2),radix-2,¿cambia con la fusión?,fuente
+DSP,492,420,636,"no: mismos rotadores y mismos 96 DSP de ×H̄, que ya son multiplicadores complejos generales",T-E17
+"rotadores en DSP, por transformada",33,27,45,"no: los twiddles dependen de L y de la radix, no de H̄",T-E17
+LUT,28251,26103,31571,no: misma lógica; la memoria de H̄ tiene el mismo tamaño y otro contenido,T-E17
+"LUT, con registro interno en la mariposa",—,27543,—,no: ídem,T-E19
+FF,50758,44732,52044,no: mismos registros y FIFO,T-E17
+"FF, con registro interno en la mariposa",—,51550,—,no: ídem,T-E19
+"rotadores W8 en LUT, por transformada (const. / mux / var.)",4 / 0 / 2,4 / 2 / 1,6 / 2 / 2,"no: los twiddles dependen de L y de la radix, no de H̄",T-E17
+holgura de la mariposa a 375 MHz [ns] (medida),"+1,765","+0,265","+1,765",no: la mariposa no ve H̄,T-E19a
+"holgura de la mariposa a 184,32 MHz [ns] (estimada)","+4,52","+3,02","+4,52",no: la mariposa no ve H̄,T-E19a + diferencia de período
+latencia del bloque [ciclos] (modelo),58,46,68,no: mismo camino de datos; la ISI no agrega etapas,cd_count_mixed (modelo de T-E16a)
