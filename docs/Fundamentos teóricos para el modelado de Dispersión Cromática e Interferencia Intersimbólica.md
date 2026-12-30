@@ -122,7 +122,7 @@ El bloque de ISI genérica se define mediante dos expresiones equivalentes:
 
 * En el dominio del tiempo:
 $$y[n] = \sum_{k=0}^{K-1} h[k]\, x[n - k]$$
-Cada muestra de salida $y[n]$ se obtiene multiplicando la muestra actual de entrada $x[n]$ y las K-1 muestras anteriores por los pesos h[k] (coeficientes o taps del filtro) y se suma todo.
+Cada muestra de salida $y[n]$ se obtiene multiplicando la muestra actual de entrada $x[n]$ y las $K-1$ muestras anteriores por los pesos $h[k]$ (coeficientes o taps del filtro) y se suma todo.
 
 - En el dominio de la frecuencia:
 $$H_{\text{ISI}}(f) = \sum_{k=0}^{K-1} h[k]\, e^{-j 2\pi f k T_s}$$
@@ -193,3 +193,71 @@ Si $\beta(\omega)$ fuera lineal con $\omega$, su derivada sería constante y tod
 Que la velocidad de grupo varíe con la frecuencia se debe a dos contribuciones que actúan en simultáneo: la dispersión material, debido a que el índice de refracción del vidrio de sílice cambia según la longitud de onda de la luz, y la dispersión de guía de onda (fracción de potencia que viaja por el revestimiento).
 
 ## 4.2 Desarrollo de la constante de propagación
+
+Como el ancho de banda de la señal modulada es mucho más pequeño que la frecuencia de la portadora óptica $\omega_c$, no hace falta conocer la función exacta $\beta(\omega)$ en todo el espectro. Basta con aproximarla mediante una serie de Taylor alrededor de $\omega_c$:
+
+$$\beta(\omega_c + \omega) \approx \beta_0 + \beta_1\,\omega + \frac{\beta_2}{2}\,\omega^2 + \frac{\beta_3}{6}\,\omega^3$$
+donde $\omega$ representa la desviación de frecuencia respecto de la portadora, y cada coeficiente $\beta_m$ es la derivada $m$-ésima de $\beta$ evaluada en $\omega_c$:
+$$\beta_m = \left.\frac{d^m \beta}{d\omega^m}\right|_{\omega_c}$$
+Al propagarse una distancia $z$ por la fibra, cada componente espectral adquiere un factor de fase $e^{-j\beta(\omega)z}$, por lo que cada término del polinomio produce un efecto físico distinto sobre la envolvente de la señal:
+- $\beta_0$ **(fase constante):** introduce un simple desplazamiento de fase global común a toda la señal, sin ningún efecto sobre la forma del pulso.
+- $\beta_1 = \frac{1}{v_g}$ **(retardo de grupo común):** como es lineal con $\omega$, aporta el mismo retardo de propagación para todas las frecuencias. No deforma el pulso, simplemente traslada toda la señal entera en el tiempo. En los modelos y simulaciones se lo elimina adoptando un marco de referencia que viaja junto con el pulso a la velocidad de grupo $v_g$.
+- $\beta_2$ **(dispersión de la velocidad de grupo, GVD):** es el término principal que deforma y ensancha el pulso. Al multiplicar a $\omega^2$, introduce una fase cuadrática en frecuencia: la derivada de esa fase (el retardo de grupo) varía linealmente con la frecuencia, haciendo que unas componentes espectrales se adelanten y otras se atrasen.
+- $\beta_3$ **(dispersión de tercer orden):** agrega un término cúbico en frecuencia ($\omega^3$). En señales convencionales suele ser despreciable frente a $\beta_2$, pero se vuelve relevante cuando se transmiten tasas de símbolo muy altas y cuando se opera cerca de la longitud de onda de dispersión nula (donde $\beta_2 \approx 0$ y $\beta_3$ pasa a dominar el ensanchamiento).
+
+En ingeniería de comunicaciones ópticas es habitual trabajar en términos de longitud de onda ($\lambda$, en nanómetros) en lugar de frecuencia angular ($\omega$). Por eso, las hojas de datos especifican dos parámetros:
+
+- Parámetro de dispersión $D$ (en $ps/nm/km$): indica cuánto se ensancha un pulso (en picosegundos) por cada kilómetro de fibra y por cada nanómetro de ancho espectral de la señal.
+- Pendiente de dispersión $S = \frac{dD}{d\lambda}$ (en $ps/nm^2/km$): indica qué tan rápido cambia $D$ cuando varía la longitud de onda. En sistemas multicanal (WDM), esto hace que canales en distintas longitudes de onda perciban valores de dispersión ligeramente diferentes, aproximadamente según $D(\lambda) \approx D(\lambda_0) + S(\lambda - \lambda_0)$.
+
+Para introducir los datos del fabricante en las ecuaciones del modelo en frecuencia, se utilizan las siguientes relaciones:
+
+$$\beta_2 = -\frac{D\,\lambda^2}{2\pi c}, \qquad \beta_3 = \left(\frac{\lambda^2}{2\pi c}\right)^2 \left(S + \frac{2D}{\lambda}\right)$$
+
+donde $c$ es la velocidad de la luz en el vacío y $\lambda$ es la longitud de onda de operación. 
+
+Un detalle importante de la primera fórmula es el signo menos: como $\lambda$ y $c$ son positivos, $D$ y $\beta_2$ siempre tienen signos opuestos.
+
+Los valores típicos de una fibra estándar (SSMF, G.652 a $1550nm$) son:
+
+|Parámetro|Valor en hoja de datos|Valor en unidades del SI|
+|---|---|---|
+|$D$|$17\text{ ps/nm/km}$|$1{,}7 \times 10^{-5}\text{ s/m}^2$|
+|$S$|$0{,}057\text{ ps/nm}^2\text{/km}$|$57\text{ s/m}^3$|
+|$\beta_2$|$-21{,}7\text{ ps}^2\text{/km}$|$-2{,}17 \times 10^{-26}\text{ s}^2\text{/m}$|
+|$\beta_3$|$0{,}13\text{ ps}^3\text{/km}$|$1{,}3 \times 10^{-40}\text{ s}^3\text{/m}$|
+
+_(Para otras fibras comerciales dentro de la banda C,_ $D$ _suele ubicarse entre_ $2$ _y_ $23\text{ ps/nm/km}$_, y_ $S$ _tiene un máximo normado de_ $0{,}092\text{ ps/nm}^2\text{/km}$ _en G.652)._
+
+Como en $1550nm$ la fibra estándar tiene $D > 0$ (y por lo tanto $\beta_2 < 0$), se dice que trabaja en régimen de dispersión anómala. Físicamente, esto significa que las frecuencias más altas (longitudes de onda más cortas) viajan más rápido que las frecuencias más bajas. En cambio, por debajo de la longitud de onda de dispersión nula (cerca de 1300-1310 nm en una SSMF), $D < 0$ y $\beta_2 > 0$ (dispersión normal).
+
+## 4.4 Función de transferencia
+
+En régimen lineal, cada componente espectral de la señal viaja por la fibra de manera independiente, acumulando un factor de fase proporcional a la distancia $z$:
+
+$$A(z, \omega) = A(0, \omega)\, e^{-j\beta(\omega) z}$$
+Como vimos en la sección 4.2, al descartar $\beta_0$ (fase global constante) y $\beta_1$ (retardo de grupo común en el marco móvil), la fibra en banda base queda descripta por la función de transferencia:
+
+$$H_{\text{CD}}(\omega) = \exp\left[-j\left(\frac{\beta_2}{2}\omega^2 + \frac{\beta_3}{6}\omega^3\right)z\right]$$
+Reemplazando $\beta_2$ y $\beta_3$, se obtiene la expresión estándar:
+
+$$\begin{aligned}
+H_{CD}(\omega) &= \exp\left[ -j \left( -\frac{D\lambda^2}{2\pi c} \frac{\omega^2}{2} + \left(\frac{\lambda^2}{2\pi c}\right)^2 \left(S + \frac{2D}{\lambda}\right) \frac{\omega^3}{6} \right) z \right] \\
+&= \exp\left[ -j \left( -\frac{D\lambda^2}{4\pi c} \omega^2 + \frac{1}{6} \left(\frac{\lambda^2}{2\pi c}\right)^2 \left(S + \frac{2D}{\lambda}\right) \omega^3 \right) z \right]
+\end{aligned}$$
+$$H_{CD}(f) = \exp\left[ -j \left( -\frac{\pi D \lambda^2}{c} f^2 + \frac{\pi \lambda^4}{3 c^2} \left(S + \frac{2D}{\lambda}\right) f^3 \right) z \right]
+$$
+Al ver que el exponente es puramente imaginario, $|H_{CD}(f)| = 1$ en todas las frecuencias, por lo que la dispersión cromática no atenúa ni amplifica ninguna frecuencia (filtro pasa-todo).
+
+El impacto real de mantener $\beta_3$ se observa al derivar la fase respecto de la frecuencia para obtener el retardo de grupo:
+
+$$\tau(\omega) = \left(\underbrace{\beta_2 \omega}_{\text{lineal}} + \underbrace{\frac{\beta_3}{2}\omega^2}_{\text{cuadrático}}\right) z$$
+
+Con $\beta_2$ solo, el retardo de grupo varía de forma lineal con la frecuencia, por lo que el pulso se ensancha de manera simétrica. Al incluir $\beta_3$, se agrega una componente cuadrática al retardo de grupo. Físicamente, significa que el parámetro de dispersión $D$ no es constante en todo el ancho de banda de la señal: los bordes superior e inferior del espectro ven valores de $D$ ligeramente distintos debido a la pendiente $S$. El resultado es una distorsión asimétrica, con colas oscilantes de un solo lado del pulso, algo que el modelo con solo $\beta_2$ no puede reproducir.
+
+## 4.5 Respuesta al impulso
+
+Al aplicar la transformada inversa de Fourier a la función de transferencia cuadrática de la sección 4.4, se obtiene la respuesta al impulso de la dispersión cromática:
+
+$$h(t) = \sqrt{\frac{jc}{D\lambda^2 z}}\,\exp\left(-j\frac{\pi c\, t^2}{D\lambda^2 z}\right)$$
+Esta expresión describe lo que en procesamiento de señales se conoce como un chirp. Es una exponencial compleja cuya magnitud es constante en el tiempo, mientras que su fase varía de forma cuadrática con $t$. Como la frecuencia instantánea es la derivada de la fase respecto del tiempo, su frecuencia instantánea crece de manera proporcional a $t$. Esto coincide con la interpretación del retardo de grupo lineal vista en la sección anterior: cada componente de frecuencia "sale" de la fibra en un instante distinto.
