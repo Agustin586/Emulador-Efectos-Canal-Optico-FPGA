@@ -63,7 +63,7 @@ Por lo tanto, aparece la deformación cuando la magnitud no es plana o cuando la
 
 Con estas definiciones, se distinguen los dos fenómenos:
 - ISI genérica puede alterar tanto la magnitud como la fase de la señal
-- En este modelo, CD afecta únicamente a la fase, es decir, es un filtro pasa-todo (magnitud constante) que no atenúa ninguna frecuencia pero introduce una fase cuadrática que hace que cada frecuencia viaje a distinta velocidad.
+- En este modelo, CD afecta únicamente a la fase, es decir, es un filtro pasa-todo (magnitud constante) que no atenúa ninguna frecuencia, pero introduce una fase cuadrática que hace que cada frecuencia viaje a distinta velocidad.
 
 ## 2.3 Convolución lineal y circular
 
@@ -82,16 +82,114 @@ Esta condición es la base de la implementación en frecuencia de los efectos me
 
 # 3. Interferencia Intersimbólica
 
+## 3.1 Origen físico
+
 Cuando se transmiten datos digitales, enviamos una secuencia de símbolos uno detrás de otro. La interferencia intersimbólica (ISI) ocurre cuando la energía de un símbolo se "desparrama" en el tiempo e invade los instantes de muestreo de los símbolos vecinos. Como resultado, al momento de leer un símbolo en el receptor, su valor aparece contaminado por los símbolos que llegaron antes o después. 
 
 Se pueden identificar los siguientes orígenes físicos principales de ISI lineal en la cadena de transmisión:
-- Componentes como el DAC, el driver, modulador, el fotodetector, el TIA (amplificador de transimpedancia) y el ADC no responden de forma infinitamente rápida, por lo que se comportan como filtros pasa-bajos. Al recortar las frecuencias altas de la señal, los pulsos se redondean y se ensanchan en el tiempo.
+- Componentes como el DAC, el driver, el modulador, el fotodetector, el TIA (amplificador de transimpedancia) y el ADC no responden de forma infinitamente rápida, por lo que se comportan como filtros pasa-bajos. Al recortar las frecuencias altas de la señal, los pulsos se redondean y se ensanchan en el tiempo.
 - Tanto los componentes electrónicos/optoelectrónicos como las pistas físicas de interconexión no tienen una respuesta perfectamente plana; presentan ondulaciones (ripple) en su ganancia y su fase a lo largo de la frecuencia, lo que deforma los pulsos.
 - Cuando hay desadaptación de impedancias en las conexiones eléctricas o líneas de transmisión, parte de la señal rebota y vuelve con retardo, generando ecos que se suman sobre símbolos posteriores.
 - A lo largo de la red óptica, la señal atraviesa múltiples multiplexores y conmutadores ópticos reconfigurables (ROADM) en serie. Cada uno recorta ligeramente los bordes del espectro óptico y el efecto acumulado estrecha el ancho de banda efectivo.
 
 En lugar de intentar programar un modelo físico separado y complejo para un DAC, un TIA o un ROADM en particular, el bloque de ISI genérica adopta un enfoque unificado: ofrece un filtro lineal configurable. Cambiando sus coeficientes, este único bloque permite reproducir cualquier efecto físico e inyectar respuestas arbitrarias de prueba para evaluar algoritmos de ecualización.
 
+## 3.2 Criterio de Nyquist y ausencia de ISI
+
+Supongamos que llamamos $p(t)$ a la respuesta total de toda la cadena (suma de efectos del conformador de pulso en el transmisor, el canal y el filtro del receptor) y $T$ al periodo de símbolo. Si el receptor muestrea la señal justo en los instantes $t = nT$, el valor que lee es:
+
+$$r[n] = \underbrace{a_n\, p(0)}_{\text{símbolo deseado}} + \underbrace{\sum_{m \neq n} a_m\, p\big((n - m)T\big)}_{\text{ISI}} + \text{ruido}$$
+
+Donde:
+- $a_n p(0)$ es el símbolo que queremos leer en el instante $n$, multiplicado por el valor central del pulso.
+- $\sum_{m \neq n} a_m\, p((n - m)T)$ es la ISI, es decir, la suma de los "restos" de todos los demás símbolos anteriores y posteriores ($m \neq n$) evaluados en nuestro instante de muestreo.
+- **Ruido:** perturbación aleatoria que se suma al enlace.
+
+Para que el término de ISI desaparezca por completo, cada pulso $p(t)$ debe valer cero en todos los múltiplos enteros de $T$ donde se muestrean los demás símbolos, y ser distinto de cero únicamente en el origen ($t=0$):
+
+$$p(nT) = p(0)\delta[n]$$
+No hace falta que el pulso sea cero en todo el instante de tiempo; solo importa que cruce por cero exactamente en los instantes de muestreo de los vecinos.
+
+El criterio de Nyquist también se expresa en el dominio de la frecuencia: la suma de todas las réplicas espectrales del pulso desplazadas cada $1/T$ debe ser constante:
+
+$$\sum_k P(f-k/T) = constante$$
+El pulso coseno realzado cumple el criterio de Nyquist y suele implementarse dividiéndolo en un par de filtros de raíz coseno realzado (RRC), uno en el transmisor y otro en el receptor.
+
+Aparece ISI en el canal cuando se introduce cualquier filtro adicional que no sea un retardo puro, rompiendo con la condición de cruces por cero en $nT$ y de suma espectral constante.
+
+## 3.3 Función de transferencia
+El bloque de ISI genérica se define mediante dos expresiones equivalentes:
+
+* En el dominio del tiempo:
+$$y[n] = \sum_{k=0}^{K-1} h[k]\, x[n - k]$$
+Cada muestra de salida $y[n]$ se obtiene multiplicando la muestra actual de entrada $x[n]$ y las K-1 muestras anteriores por los pesos h[k] (coeficientes o taps del filtro) y se suma todo.
+
+- En el dominio de la frecuencia:
+$$H_{\text{ISI}}(f) = \sum_{k=0}^{K-1} h[k]\, e^{-j 2\pi f k T_s}$$
+Es la transformada de Fourier discreta (DTFT) de los coeficientes $h[k]$, donde $T_s$ es el periodo de muestreo. Nos dice cómo el filtro modifica la amplitud y la fase de cada frecuencia $f$.
+
+Cuando se mira la lista de coeficientes $h, h[1], ..., h[K-1]$, no todos cumplen el mismo rol. Se dividen en tres partes alrededor del coeficiente más grande:
+
+1. **Cursor principal** ($h[k_0]$) es el coeficiente de mayor magnitud ($k_0 = \arg\max_k |h[k]|$). Representa la componente principal del símbolo que queremos transmitir. El índice $k_0$ introduce un retardo fijo de $k_0$ muestras en la señal. Ese desplazamiento temporal no es ISI (no deforma ni mezcla símbolos, solo corre toda la señal en el tiempo) y debe descontarse al momento de alinear y comparar la entrada con la salida.
+2. **Pre-cursores** ($k<k_0$) son todos los coeficientes ubicados antes del cursor principal. Representan energía que se adelanta respecto del pico principal y afectan a los símbolos anteriores.
+3. **Post-cursores** ($k>k_0$) son los coeficientes ubicados antes del cursor principal. Representan energía que se adelanta respecto del pico principal. Representan la "cola" del pulso o los ecos retardados que se suman sobre los símbolos posteriores.
+
+## 3.4 Tipo de filtro y normalización
+
+El bloque de ISI genérica se implementa siempre sobre la misma arquitectura base con cuatro propiedades clave:
+
+* FIR (Respuesta Finita al Impulso): es siempre estable y tiene longitud finita, por lo que se implementa de forma directa en hardware.
+* Coeficientes complejos: permiten modelar respuestas asimétricas en frecuencia (por ejemplo, desbalances entre los canales I y Q); si los coeficientes fueran reales, la magnitud $|H(f)|$ sería necesariamente simétrica.
+* Causal: el retardo del cursor principal $k_0$ absorbe la parte previa de la respuesta al impulso.
+* No necesariamente de fase lineal: a diferencia de un filtro conformador ideal, aquí sí se puede deformar tanto la magnitud como la fase.
+
+Para que el bloque no altere la potencia media de una señal de espectro aproximadamente plano (y no modifique la relación señal a ruido (SNR) fijada por el bloque de ruido AWGN) se recomienda normalizar por energía:
+$$\sum_{k} |h[k]|^2 = 1$$
+Como alternativa, cuando interesa leer directamente la amplitud relativa de los ecos, se puede normalizar el cursor principal a $h[k_0] = 1$.
+
+## 3.5 Perfiles disponibles
+
+El hardware del FIR es siempre el mismo; lo único que cambia es el vector $h[k]$ cargado. Además de permitir un vector arbitrario, se definen tres perfiles: Gaussiano, Bessel y Butterworth. Los 3 filtros pasa-bajo de ancho de banda B (a $-3dB$) se diferencian principalmente por su fase y su causalidad:
+
+| Perfil          | Naturaleza y fase                                                                                                                                                                  | Cursor $k_0$                                     | Rol en el modelo                                                                                        |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------- |
+| **Gaussiano**   | Simétrico, **fase lineal exacta**. La ISI proviene solo del recorte de magnitud y se reparte por igual entre pre y post-cursores.                                                  | Centrado en $\lfloor K/2 \rfloor$.               | **Validación y referencia** del _golden model_ (fórmula cerrada, demasiado benigno para ensayo real).   |
+| **Bessel**      | Filtro IIR truncado a FIR **causal**. Tiene **retardo de grupo máximamente plano** (fase casi lineal en banda) más un retardo físico con parte fraccionaria.                       | Primeros coeficientes (tras el pre-retardo $d$). | **Perfil principal para ensayos** (por defecto: orden $m=4$, $B=0{,}6\,R_s$, $K=16$).                   |
+| **Butterworth** | Filtro IIR truncado a FIR **causal**. Tiene **magnitud máximamente plana** y caída más abrupta, pero su **retardo de grupo varía en banda**, sumando **ISI por fase** y sobrepico. | Primeros coeficientes (tras el pre-retardo $d$). | **Perfil de estrés y distorsión de fase** (con $m=4\text{ a }6$ y $B \approx 0{,}3\text{–}0{,}4\,R_s$). |
+En Bessel y Butterworth representa la cantidad de polos; fija la pendiente de caída fuera de banda ($-20m dB/decada$), la distorsión de fase y el sobrepico en el Butterworth, y el largo necesario de coeficientes $K$.
+
+Se utiliza $K = 16$ en general, y $K = 32$ cuando la banda es angosta y el orden alto ($B \leq 0,4R_s$ y $m \geq 4$) para no recortar la respuesta.
+
 # 4. Dispersión Cromática
 
-*Sección pendiente de redacción.*
+## 4.1 Origen físico
+
+Una fibra óptica está formada por un núcleo cilíndrico de vidrio de sílice de radio $a$ con índice de refracción $n_1$, rodeado por un revestimiento con un índice de refracción menor, $n_2$. En las fibras estándar de índice escalonado, el índice cambia de forma abrupta en la frontera entre el núcleo y el revestimiento.
+
+Cuando el núcleo es mucho más grande que la longitud de onda de la luz ($\lambda$), se puede usar la intuición de rayos: si un rayo golpea la frontera entre el núcleo y el revestimiento con un ángulo mayor que el ángulo crítico $\phi_c$ (dado por $\sin \phi_c = n_2 / n_1$), rebota hacia adentro por reflexión interna total y queda atrapado avanzando por el núcleo.
+
+Cuando el tamaño del núcleo se vuelve comparable con la longitud de onda de la luz, la imagen simple de rayos ya no alcanza y hay que tratar a la luz como una onda electromagnética gobernada por las ecuaciones de Maxwell y la ecuación de onda. Al imponer las condiciones de contorno en la interfaz entre el núcleo y el revestimiento, no cualquier distribución de campo puede viajar establemente por la fibra. La ecuación tiene solo un conjunto discreto de soluciones válidas.
+
+Un modo guiado es una configuración o distribución espacial específica del campo electromagnético que satisface todas las condiciones físicas de la fibra y que mantiene su forma transversa intacta a medida que avanza (cambiando únicamente su fase). Cada modo tiene su propia constante de propagación $\beta$ (y, por lo tanto, un índice de refracción efectivo $\bar{n} = \beta / k_0$ comprendido entre $n_2$ y $n_1$), lo que significa que cada modo "siente" un índice distinto y avanza con su propia velocidad. Además, el campo de un modo guiado no queda 100% encerrado en el núcleo: una parte penetra y decae exponencialmente dentro del revestimiento.
+
+El número de modos que puede soportar una fibra depende de la llamada frecuencia normalizada $V$, que combina el radio del núcleo $a$, la diferencia de índices entre núcleo y revestimiento y la longitud de onda $\lambda$:
+$$V = \frac{2\pi a}{\lambda}\sqrt{n_1^2 - n_2^2}$$
+Según el valor de V (es decir, qué tan ancho sea el núcleo y qué diferencia de índices tenga respecto de la longitud de onda usada), las fibras se dividen en dos grandes familias:
+
+* **Fibra multimodo:** tiene un núcleo más ancho, haciendo que $V$ sea grande y existan muchas soluciones posibles, por lo que la fibra puede transportar muchos modos espaciales simultáneamente. Como cada modo tiene un índice efectivo distinto, cada uno viaja a una velocidad de grupo diferente. En la imagen intuitiva de rayos, es equivalente a que distintos rayos reboten con distintos ángulos y recorran caminos de distinta longitud. Si inyectamos un pulso corto y su energía se reparte entre varios modos, cada modo llega a un instante distinto y el pulso se ensancha fuertemente, limitando el alcance y la velocidad de transmisión. A esto se le llama dispersión intermodal.
+* **Fibra monomodo:** se fabrica con un núcleo muy delgado y una diferencia de índices pequeña, de modo que cumpla la condición de monomodo ($V < 2.405$). Por debajo de ese umbral, todos los modos de orden superior quedan "cortados" y la fibra soporta un único modo espacial guiado, llamado modo fundamental. Al viajar toda la energía del pulso dentro de un único modo espacial, la dispersión intermodal desaparece por completo.
+
+Por eso las telecomunicaciones de larga distancia y alta velocidad utilizan fibra monomodo: al eliminar la dispersión intermodal, los pulsos ya no se desarman por culpa de múltiples modos viajando a distintas velocidades. 
+
+Sin embargo, el ensanchamiento del pulso no se vuelve cero. Incluso dentro de ese único modo fundamental, la velocidad de grupo depende de la frecuencia: el pulso se ensancha porque la señal modulada no tiene una única frecuencia, sino un conjunto de componentes espectrales y cada componente se propaga con una constante de propagación $\beta(\omega)$ que no es lineal respecto a la frecuencia angular.
+
+A partir de $\beta(\omega)$, se definen dos velocidades distintas:
+- Velocidad de fase, que corresponde a la velocidad de los frentes de fase de una onda sinusoidal pura:
+$$v_p = \frac{\omega}{\beta}$$
+- Velocidad de grupo, que es la velocidad a la que viaja la envolvente del pulso, es decir, la velocidad a la que viaja la información:
+$$v_g = \left(\frac{d\beta}{d\omega}\right)^{-1}$$
+Si $\beta(\omega)$ fuera lineal con $\omega$, su derivada sería constante y todas las frecuencias viajarían a la misma velocidad $v_g$. Como no lo es, $v_g$ depende de la frecuencia: las distintas componentes espectrales del pulso viajan a velocidades ligeramente diferentes y llegan al extremo de la fibra en instantes distintos, haciendo que el pulso se ensanche en el tiempo y termine invadiendo a los símbolos vecinos.
+
+Que la velocidad de grupo varíe con la frecuencia se debe a dos contribuciones que actúan en simultáneo: la dispersión material, debido a que el índice de refracción del vidrio de sílice cambia según la longitud de onda de la luz, y la dispersión de guía de onda (fracción de potencia que viaja por el revestimiento).
+
+## 4.2 Desarrollo de la constante de propagación
