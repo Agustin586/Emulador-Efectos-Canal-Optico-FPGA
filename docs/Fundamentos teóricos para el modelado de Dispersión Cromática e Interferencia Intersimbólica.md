@@ -2,11 +2,11 @@
 title: Fundamentos teóricos para el modelado de Dispersión Cromática e Interferencia Intersimbólica
 author: Maria Wanda Molina
 lang: es
-numbersections: true
+numbersections: false
 ---
 # 1. Introducción
 
-El presente documento trata los fundamentos teóricos que modelan los efectos de **Dispersión Cromática e Interferencia Intersimbólica** con el fin de implementar bloques que forman parte del **Emulador de Efectos de Canal Óptico Implementado en FPGA**. Dicha tesis nace de la necesidad de probar compensadores y filtros implementados en el proyecto macro: **Analog Front-End basado en Frequency Interleaving**.
+El presente documento trata los fundamentos teóricos que modelan los efectos de **Dispersión Cromática e Interferencia Intersimbólica** con el fin de implementar bloques que forman parte del **Emulador de Efectos de Canal Óptico Implementado en FPGA**. Dicho emulador nace de la necesidad de probar compensadores y filtros implementados en el proyecto macro: **Analog Front-End basado en Frequency Interleaving**.
 
 El emulador de canal toma una secuencia de muestras digitales ideales y le aplica, en cascada, modelos matemáticos de los deterioros del canal óptico. Los dos efectos tratados en este informe comparten una propiedad fundamental: ambos son lineales e invariantes en el tiempo. En consecuencia, los dos se describen completamente por respuestas al impulso $h[n]$ o, equivalentemente, por una **función de transferencia** $H(f)$, y los dos se implementan como filtros digitales.
 
@@ -69,18 +69,18 @@ Con estas definiciones, se distinguen los dos fenómenos:
 
 En la sección anterior vimos que un canal LTI discreto (como la fibra óptica) se describe mediante una convolución lineal: cada muestra que entra deja una "cola" de respuesta de longitud igual a la memoria del filtro, sin repetirse ni envolverse. Si tenemos un bloque de entrada de $N$ muestras y un filtro con $M$ coeficientes, el resultado de su convolución lineal tiene exactamente $N + M -1$ muestras. 
 
-Sin embargo, cuando quieres acelerar ese cálculo pasando al dominio de la frecuencia con una DFT (o FFT) de L puntos, multiplicando los espectros y volviendo al tiempo con la IFFT, el resultado no es una convolución lineal, sino una convolución circular de longitud L.
+Sin embargo, cuando se quiere acelerar ese cálculo pasando al dominio de la frecuencia con una DFT (o FFT) de L puntos, multiplicando los espectros y volviendo al tiempo con la IFFT, el resultado no es una convolución lineal, sino una convolución circular de longitud L.
 
 Por la propia matemática de la DFT, trabajar con un bloque de L puntos equivale a asumir que las señales son periódicas con L muestras. Si el resultado real de la convolución lineal mide N + M -1 muestras, pero la FFT tiene un tamaño L < N + M -1, la salida simplemente no entra en la ventana de L puntos. Lo que sobra de las colas al final del bloque "da la vuelta" y se suma encima de las primeras muestras del comienzo del bloque. A esa superposición de las colas sobre el inicio se la llama aliasing temporal y corrompe las primeras muestras del bloque.
 
 Para que la multiplicación en frecuencia mediante FFT dé exactamente el mismo resultado que la convolución lineal del canal, el tamaño L de la FFT debe ser lo suficientemente grande como para alojar toda la respuesta sin que dé la vuelta:
 
 $$ L \geq N + M -1$$
-En la práctica, esto se logra mediante el relleno de ceros (zero-padding): tanto al bloque de señal como al filtro se les agregan al final hasta alcanzar el tamaño L (normalmente elegido como una potencia de 2 para aprovechar la FFT). Al dejar ese espacio libre de ceros, las colas caen dentro del margen vacío y no pisan el principio del bloque.
+En la práctica, esto se logra mediante el relleno de ceros (zero-padding): tanto al bloque de señal como al filtro se les agregan ceros al final hasta alcanzar el tamaño L (normalmente elegido como una potencia de 2 para aprovechar la FFT). Al dejar ese espacio libre de ceros, las colas caen dentro del margen vacío y no pisan el principio del bloque.
 
 Esta condición es la base de la implementación en frecuencia de los efectos mediante el algoritmo overlap-save. Como una transmisión óptica es un flujo continuo muy largo, se la divide en bloques y se usa una FFT de tamaño $L = 2N$ para procesar bloques de N muestras nuevas. En cada paso, se arma un vector de $2N$ muestras juntando las N muestras del bloque anterior con las N muestras nuevas, se aplica la FFT, se multiplica por la respuesta en frecuencia de la fibra y se vuelve con la IFFT. Las primeras N muestras de la salida quedan contaminadas por el aliasing temporal de la convolución circular y se descartan; las últimas N muestras quedan limpias (equivalentes a la convolución lineal) y se entregan como salida válida.
 
-# Interferencia Intersimbólica
+# 3. Interferencia Intersimbólica
 
 Cuando se transmiten datos digitales, enviamos una secuencia de símbolos uno detrás de otro. La interferencia intersimbólica (ISI) ocurre cuando la energía de un símbolo se "desparrama" en el tiempo e invade los instantes de muestreo de los símbolos vecinos. Como resultado, al momento de leer un símbolo en el receptor, su valor aparece contaminado por los símbolos que llegaron antes o después. 
 
@@ -92,3 +92,6 @@ Se pueden identificar los siguientes orígenes físicos principales de ISI linea
 
 En lugar de intentar programar un modelo físico separado y complejo para un DAC, un TIA o un ROADM en particular, el bloque de ISI genérica adopta un enfoque unificado: ofrece un filtro lineal configurable. Cambiando sus coeficientes, este único bloque permite reproducir cualquier efecto físico e inyectar respuestas arbitrarias de prueba para evaluar algoritmos de ecualización.
 
+# 4. Dispersión Cromática
+
+*Sección pendiente de redacción.*
