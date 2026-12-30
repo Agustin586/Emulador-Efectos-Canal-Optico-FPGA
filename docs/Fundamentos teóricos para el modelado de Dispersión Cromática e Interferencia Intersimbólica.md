@@ -108,7 +108,7 @@ Donde:
 Para que el término de ISI desaparezca por completo, cada pulso $p(t)$ debe valer cero en todos los múltiplos enteros de $T$ donde se muestrean los demás símbolos, y ser distinto de cero únicamente en el origen ($t=0$):
 
 $$p(nT) = p(0)\delta[n]$$
-No hace falta que el pulso sea cero en todo el instante de tiempo; solo importa que cruce por cero exactamente en los instantes de muestreo de los vecinos.
+No hace falta que el pulso sea cero en todo instante de tiempo; solo importa que cruce por cero exactamente en los instantes de muestreo de los vecinos.
 
 El criterio de Nyquist también se expresa en el dominio de la frecuencia: la suma de todas las réplicas espectrales del pulso desplazadas cada $1/T$ debe ser constante:
 
@@ -126,13 +126,13 @@ Cada muestra de salida $y[n]$ se obtiene multiplicando la muestra actual de entr
 
 - En el dominio de la frecuencia:
 $$H_{\text{ISI}}(f) = \sum_{k=0}^{K-1} h[k]\, e^{-j 2\pi f k T_s}$$
-Es la transformada de Fourier discreta (DTFT) de los coeficientes $h[k]$, donde $T_s$ es el periodo de muestreo. Nos dice cómo el filtro modifica la amplitud y la fase de cada frecuencia $f$.
+Es la transformada de Fourier en tiempo discreto (DTFT) de los coeficientes $h[k]$, donde $T_s$ es el periodo de muestreo. Nos dice cómo el filtro modifica la amplitud y la fase de cada frecuencia $f$.
 
-Cuando se mira la lista de coeficientes $h, h[1], ..., h[K-1]$, no todos cumplen el mismo rol. Se dividen en tres partes alrededor del coeficiente más grande:
+Cuando se mira la lista de coeficientes $h[0], h[1], ..., h[K-1]$, no todos cumplen el mismo rol. Se dividen en tres partes alrededor del coeficiente más grande:
 
 1. **Cursor principal** ($h[k_0]$) es el coeficiente de mayor magnitud ($k_0 = \arg\max_k |h[k]|$). Representa la componente principal del símbolo que queremos transmitir. El índice $k_0$ introduce un retardo fijo de $k_0$ muestras en la señal. Ese desplazamiento temporal no es ISI (no deforma ni mezcla símbolos, solo corre toda la señal en el tiempo) y debe descontarse al momento de alinear y comparar la entrada con la salida.
 2. **Pre-cursores** ($k<k_0$) son todos los coeficientes ubicados antes del cursor principal. Representan energía que se adelanta respecto del pico principal y afectan a los símbolos anteriores.
-3. **Post-cursores** ($k>k_0$) son los coeficientes ubicados antes del cursor principal. Representan energía que se adelanta respecto del pico principal. Representan la "cola" del pulso o los ecos retardados que se suman sobre los símbolos posteriores.
+3. **Post-cursores** ($k>k_0$) son todos los coeficientes ubicados después del cursor principal. Representan energía que se atrasa respecto del pico principal: la "cola" del pulso o los ecos retardados que se suman sobre los símbolos posteriores.
 
 ## 3.4 Tipo de filtro y normalización
 
@@ -156,7 +156,7 @@ El hardware del FIR es siempre el mismo; lo único que cambia es el vector $h[k]
 | **Gaussiano**   | Simétrico, **fase lineal exacta**. La ISI proviene solo del recorte de magnitud y se reparte por igual entre pre y post-cursores.                                                  | Centrado en $\lfloor K/2 \rfloor$.               | **Validación y referencia** del _golden model_ (fórmula cerrada, demasiado benigno para ensayo real).   |
 | **Bessel**      | Filtro IIR truncado a FIR **causal**. Tiene **retardo de grupo máximamente plano** (fase casi lineal en banda) más un retardo físico con parte fraccionaria.                       | Primeros coeficientes (tras el pre-retardo $d$). | **Perfil principal para ensayos** (por defecto: orden $m=4$, $B=0{,}6\,R_s$, $K=16$).                   |
 | **Butterworth** | Filtro IIR truncado a FIR **causal**. Tiene **magnitud máximamente plana** y caída más abrupta, pero su **retardo de grupo varía en banda**, sumando **ISI por fase** y sobrepico. | Primeros coeficientes (tras el pre-retardo $d$). | **Perfil de estrés y distorsión de fase** (con $m=4\text{ a }6$ y $B \approx 0{,}3\text{–}0{,}4\,R_s$). |
-En Bessel y Butterworth representa la cantidad de polos; fija la pendiente de caída fuera de banda ($-20m dB/decada$), la distorsión de fase y el sobrepico en el Butterworth, y el largo necesario de coeficientes $K$.
+En Bessel y Butterworth, $m$ representa la cantidad de polos; fija la pendiente de caída fuera de banda ($-20m$ dB/década), la distorsión de fase y el sobrepico en el Butterworth, y el largo necesario de coeficientes $K$.
 
 Se utiliza $K = 16$ en general, y $K = 32$ cuando la banda es angosta y el orden alto ($B \leq 0,4R_s$ y $m \geq 4$) para no recortar la respuesta.
 
