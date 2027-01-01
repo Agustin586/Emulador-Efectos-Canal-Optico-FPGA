@@ -68,7 +68,7 @@ Al comparar contra la referenica ideal (FFT de toda la señal sin truncar el per
 | **NRMSE máximo, CD + ISI**         | $4{,}25\times 10^{-3}$ | $7{,}31\times 10^{-3}$ |
 | **Error de módulo en banda**       | $0{,}052\text{ dB}$    | $2{,}27\text{ dB}$     |
 | **CD máxima que cumple el límite** | $643\text{ ps/nm}$     | $570\text{ ps/nm}$     |
-## Comprobacion de la viabilidad de la fusion
+## 2.1 Comprobacion de la viabilidad de la fusion
 
 La fusion con (128, 32) es viable en todo el rango del proyecto: cumple el limite de error en 90 casso medidos y no cambia el efecto de la dispersion cromatica. Se buscaron responder 3 preguntas:
 - **¿El error queda dentro del limite con todos los perfiles?** Se convinarion los 9 perfiles con 10 casos de CD (0, 50, 100, 200 ps/nm) y 6 combinaciones de $D$, $S$ y $\lambda$ a $10km$, que cubran desde $1285nm$ hasta $1565 nm$. La tabla muestra el peor NRMSE de cada perfil, comparado con la CD seguida del FIR de 12 coeficientes:
@@ -104,5 +104,13 @@ La fusion con (128, 32) es viable en todo el rango del proyecto: cumple el limit
 
 Los errores quedan por debajo del $0.4\%$ en todos los casos: la fusion conserva la dispersion que se quiere emular.
 
+# 3. DFT y la idea de la FFT
+
+La Transformada de Fourier Discreta de N putnos se define como:
+
+$$X[k] = \sum_{n=0}^{N-1} x[n] \, W_N^{nk}, \qquad W_N = e^{-j 2\pi / N}$$
 
 
+En esta expresion aparece un concepto importante a la hora de implementar transformaciones de dominios en hardware. El twiddle o factor de giro ($W_N$), que es un numero complejo de modulo 1 encargado de rotar la fase: multiplicar por $W_N^m$ equivale simplemente a girar el numero complejo un angulo de $-2\pi m / N$.
+
+El problema de calcular la DFT  directamente es que requiere del orden de $N^2$ operaciones. Para nuestro caso de N = 128, serian $128 \times 128$ productos. La FFT calcula exactamente el mismo resultado que la DFT, pero reducienco el costo a N 
