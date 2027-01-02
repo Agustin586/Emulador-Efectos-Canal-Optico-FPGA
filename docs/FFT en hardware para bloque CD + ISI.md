@@ -24,10 +24,10 @@ La cantidad de carriles en paralelo surgen directamente de comativbilizar el tam
 ![[Pasted image 20270101104139.png]]
 
 Este informe se organiza de la siguiente manera:
-- La seccion 1 explica como conviven ambas funciones de transferencia dentro del bloque.
-- La seccion 2 comienza desde la definicion de DFT y su implementacion con FFT.
-- La seccion 3 introduce las implementaciones en hardware de FFT, denominadas Radix.
-- La seccion 4 se centra en los recursos de la placa utilizada, con su estimacion y componentes para la implementacion del bloque.
+- La seccion 2 explica como conviven ambas funciones de transferencia dentro del bloque.
+- La seccion 3 comienza desde la definicion de DFT y su implementacion con FFT.
+- La seccion 4 trata la implementacion prevista en hardware el algoritmo FFT.
+- La seccion 5 se centra en los recursos de la placa utilizada, con su estimacion y componentes para la implementacion del bloque.
 
 # 2. CD e ISI en la misma multiplicacion
 
@@ -106,11 +106,140 @@ Los errores quedan por debajo del $0.4\%$ en todos los casos: la fusion conserva
 
 # 3. DFT y la idea de la FFT
 
-La Transformada de Fourier Discreta de N putnos se define como:
+La Transformada de Fourier Discreta (DFT) de $N$ puntos se define como:
 
-$$X[k] = \sum_{n=0}^{N-1} x[n] \, W_N^{nk}, \qquad W_N = e^{-j 2\pi / N}$$
+$$X[k] = \sum_{n=0}^{N-1} x[n]\, W_N^{nk}, \qquad W_N = e^{-j 2\pi / N}, \qquad k = 0, 1, \dots, N-1$$
+Cada coeficiente $W_N$ es una raiz $N$-esima de la unidad (modulo 1). Multiplicar una muestra compleja por $W_N^m$ no cambia su magnitud: unicamente rota su fase un angulo de $-2\pi m / N$.
 
+Si se calcula la DFT directamente mediante la formula anterior, cada una de las N salidas $X[k]$ exige $N$ productos complejos, es decir, $N^2$ multiplicaciones complejas en total. Para $N = 128$, eso implica 16384 multiplicaciones complejas. El motivo por el cual la Transformada Rapida de Fourier (FFT) logra exactamente el mismo resultado con muchos menos esfuerzo es que los distitnos $X[k]$ comparten operaciones y simetrias en las potencias de $W_N$ que el calculo directo recalculo una y otra vez.
 
-En esta expresion aparece un concepto importante a la hora de implementar transformaciones de dominios en hardware. El twiddle o factor de giro ($W_N$), que es un numero complejo de modulo 1 encargado de rotar la fase: multiplicar por $W_N^m$ equivale simplemente a girar el numero complejo un angulo de $-2\pi m / N$.
+La estrategia de Cooley-Tukey aplica el principio de divide y venceras: descomponer una DFT de N puntos en DFT sucesivamente mas pequeñas. En la variante usada en distitnas fuentes, la derivacion paso a paso es la siguiente:
+1. Se separa la suma de $n = 0$ a $N-1$ en dos mitades de logitud $N/2$, reemplazando $n$ por $n +N/2$ en la segunda:
+$$X[k] = \sum_{n=0}^{N/2 - 1} x[n]\,W_N^{kn} + \sum_{n=0}^{N/2 - 1} x[n + N/2]\,W_N^{k(n + N/2)}$$
+2. Como $W_N^{k(n + N/2)} = W_N^{kN/2}\,W_N^{kn}$ y ademas $W_N^{kN/2} = e^{-j\pi k} = (-1)^k$, ambas sumas se agrupan en una sola:
+$$X[k] = \sum_{n=0}^{N/2 - 1} \Big(x[n] + (-1)^k\, x[n + N/2]\Big)\, W_N^{kn}$$
+3. Usando la identidad $W_N^2 = W_{N/2}$, se evalua la expresion por separado para indices pares ($2k$) e impares ($2k+1$):
+	**Para frecuencias pares ($2k$):** $(-1)^{2k}=+1$, por lo que queda:	 $$X[2k] = \sum_{n=0}^{N/2 - 1} \Big(x[n] + x[n + N/2]\Big)\, W_{N/2}^{kn}$$
+	**Para frecuencias impares ($2k+1$):** $(-1)^{2k+1}=-1$, y osbra un factor  $W_N^n$:$$X[2k+1] = \sum_{n=0}^{N/2 - 1} \Big[\Big(x[n] - x[n + N/2]\Big)\, W_N^n\Big]\, W_{N/2}^{kn}$$
+Lo que se logro con esto es transformas una Transformada de Fourier Discreta de $N$ puntos en dos DFT independientes de $N/2$ puntos: 
+Una aplicada a la secuencia suma $$g_1[n] = x[n] + x[n+N/2]$$ y otra a la secuencia resta rotada $$g_2[n] = (x[n] - x[n+N/2])W_N^n$$
+## 3.1 La mariposa radix-2 y su costo
 
-El problema de calcular la DFT  directamente es que requiere del orden de $N^2$ operaciones. Para nuestro caso de N = 128, serian $128 \times 128$ productos. La FFT calcula exactamente el mismo resultado que la DFT, pero reducienco el costo a N 
+Al repetirse esta division recursivamente $\nu = \log_2 N$ veces (cuando $N=2^\nu$), el problema se reduce a DFT de 2 puntos, que son simplemente $\hat{x} + \hat{x}$ y $\hat{x} - \hat{x}$.
+
+El bloque que calcula $g_1[n]$ y $g_2[n]$ para cada par de muestras separadas una distancia $d$ es la mariposa radix-2:
+$$a' = a + b, \qquad b' = (a - b)\,W^m$$
+Desde el punto de vista de la implementacion en silicio o FPGA, conviene distinguier tres detalles importantes sobre su costo:
+- La mariposa sin twiddle no usa multiplicadores: calcular $a + b$ y $a - b$ requiere unicamente un sumador complejo y un restador complejo. La multiplicacion por $-1$ en la resta se resuelve invirtiendo el signo, por lo que no cuenta como multiplicador.
+- El unico costo multiplicativo es el twiddle $W^m$, aplicado despues sobre la rama de la resta.
+- No todos los twiddles cuestan un multiplicador complejo. En toda una FFT de N puntos solo existen $N/2$ twiddles distitnos ($64$ para $N = 128$). Ademas, las rotaciones con exponente $\phi \in \{0, N/4, N/2, 3N/4\}$ equivalen a multiplicar por $1, -j, -1$ o $j$ (rotaciones de $0^\circ, 270^\circ, 180^\circ$ y $90^\circ$). Estas son operacion triviales en hardware porque se implementan simplemente intercambiando parte real e imaginaria y/o cambiando signos, sin usar DSP ni multiplicadores. Por ejemplo, $W_N^0 = 1$ aparece $N-1$ veces en la FFT y no consume ninguna multiplicacion (y en la ultima etapa de distancia 1, todas las mariposas son DFT de 2 puntos con $W_2^0 = 1$).
+
+En una FFT radix-2 de $N=2^{\nu}$ puntos:
+- Hay $log_2 N$ etapas en cascada.
+- Cada etapa contiene $N/2$ mariposas.
+- Cada mariposa ejecuta 2 sumas complejas y a lo sumo 1 multiplicacion compleja.
+
+Por lo tanto, el algoritmo completo reduce el costo a $N\ log_2N$ sumas complejas y $\frac{N}{2}\log_2 N$ multiplicaciones complejas. Para el caso de $N = 128$ ($7$ etapas):
+- La implementacion de DFT directa nos da $128^2 = 16384$ multiplicaciones complejas.
+- La implementacion de FFT radix-2 nos da $(128/2) \times 7 = 448$ multiplicaciones complejas. Esto mejora la velocidad unas $36,6$ veces en multiplicaciones (y aun menor en cantidad de multiplicadores reales si luego se explotan los twiddles triviales y la descomposicion radix-$2^2$).
+
+En una FFT radix-2 DIF de 128 puntos, todas las etapas hacen exactamente la misma operacion de mariposa; lo unico que cambia al avanzar de la etapa 1 a la etapa 7 es la distancia $d$ entre las dos muestras que entran jusntas a cada mariposa:
+
+$$d = 64,\; 32,\; 16,\; 8,\; 4,\; 2,\; 1$$
+
+Ese numero $d$ es la clave arquitectonica cuando el hardware procesa $P=16$ muestras por ciclo de reloj:
+- Mientras $d \geq 16$ (distancias $64$, $32$ y $16$),, la muestras $a$ y la muestra $b$ llegan en ciclos de reloj distintos sobre el mismo carril, por lo que el circuito necesita memorias FIFO para retardar una muestra hasta que llegue su pareja.
+- Cuando $d < 16$ (distancias $8$, $4$, $2$ y $1$), ambas muestras ya estan presentes en el mismo ciclo de reloj en carriles distitnos, po lo que esas etapas no necesiran memoria y se resuelven unicamente cruzando cables entre carriles.
+
+## 3.2 DIF, DIT y el orden bit-invertido
+
+Al descomponer la DFT en mitades, existen dos variantes equivalentes que producen exactamente el mismo resultado matematico, pero se diferencian en donde ubican el twiddle, el orden de los datos y el sentido en que recorren las distancias $d$:
+
+|Variante|Dónde va el _twiddle_|Orden de entrada|Orden de salida|Distancias de las etapas|
+|---|---|---|---|---|
+|**DIF** (_Decimation in Frequency_)|**Después** de la mariposa|**Natural**|**Bit-invertido**|$64, 32, \dots, 1$|
+|**DIT** (_Decimation in Time_)|**Antes** de la mariposa|**Bit-invertido**|**Natural**|$1, 2, \dots, 64$|
+En la FFT DIF (decimacion en frecuencia), se parte la entrada en dos mitades (como vimos en la seccion anterior), por lo que la primera etapa combina muestras separadas por $d=64$ y la ultima por $d=1$. Como la resta pasa por el twiddle al salir de la mariposa, las salidas quedan desordenadas en orden bit-invertido.
+
+En la FFT/IFFT DIT (decimacion en el tiempo), la division se hace separando indices pares e impares desde el inicio: la primera etapa opera a distancia $d = 1$ y la ultima a $d = 64$. El twiddle se aplica antes de la mariposa, acepta datos en orden bit-invertido y devuelve el resultado en orden natural.
+
+> **¿Que es el orden bit-invertido?**
+> Para $N = 128 = 2^7$, cada indice de frecuencia $k$ se escribe como un numero binario de 7 bits. El orden bit invertido (o bit-reversed) consiste simplemente en leer esos 7 bits de derecha a izquierda:
+> - La salida $X[1]$ tiene indice binario `0000001₂`. Al invertir sus bits se convierte en `1000000₂`, que equivale a la posicion 64 en la memoria o flujo de salida.
+> - La salida $X[3]$ tiene indice binario `0000011₂`. Al invertirse sus bits pasa a ser `1100000₂`, por lo que aparece en la posicion 96.
+
+En el emulador de canal, la FFT no es un fin en si mismo: solo transforma la se;al para multiplicarla por la respuesta combinada $\bar{H}[k]$ y volver inmediatamente al dominio del tiempo con la IFFT. Aprovechando que la multiplicacion por $\bar{H}$ es punto a punto, no importa en que orden lleguen los valores de $X[k]$, siempre y cuando cada uno se multiplique por su coeficiente $\bar{H}[k]$ correspondiente. 
+
+Encadenando FFT DIF -> multiplicacion -> IFFT DIT, el flujo funciona sin ninguna etapa de reordenamiento:
+1. La FFT DIF recibe el bloque de tiemop en orden natural y entrega las frecuencias en orden de bit-invertido.
+2. Los coeficientes de $\bar{H}$ se guardan en memoria directamente en orden bit-invertido, de modo que cada $X[k]$ entrante se multiplica por su $\bar{H}[k]$ exacto al vuelo.
+3. La IFFT DIT recibe justamente esos datos en orden bit-invertido y devuelve la se;al en el tiempo neuvamente en orden natural.
+
+De este modo se evita por completo tener que colocar una memoria de reordenamiento de 128 palabras por transformada y se elimina la latencia adicional que esa memoria agregari al camino de datos. Por eso la IFFT recorre la distancias exactamente al reves ($1, 2, ..., 64$): funciona como el espejo exacto de la FFT.
+
+## 3.3 Radix-4  y Radix-2²$
+
+Para entender radix-4 y radix-2², conviene partir del cuello de botella que tiene raidx-2: en una FFT radix-2 de N puntos hay  $\log_2 N$ etapas ($7$ para $N=128$), y despues de casi cada etapa aparece un twiddle general que exige un multiplicador complejo (6 etapas de multiplicadores en $N=128$). Tanto radix-4 como radix-2² nacen para reducir a la mitad esas etapas de multiplicadores complejos, pero lo hacen de formas distintas.
+
+En lugar de dividir la DFT en mitades (2 puntos por mariposa), radix-4 divide en cuartos en cada etapa. Eso reduce la cantidad de etapas a la mitad a $\log_4 N$ etapas.
+
+La operacion basica de raidx-4 toma 4 muestras ($a$, $b$, $c$, $d$) y calcula una DFT de 4 puntos:
+$$Y_0 = a + b + c + d, \qquad Y_1 = a - jb - c + jd$$ $$Y_2 = a - b + c - d, \qquad Y_3 = a + jb - c - jd$$
+El detalle clave es que todos los coeficiente dentro de esta mariposa son unicamente $\pm 1$ y $\pm j$. Como multiplciar por -j en hardware es simlpemente intercambiar la parte real y la imaginaria y cambiar un signo ($(x+jy)(-j) = y - jx$), la mariposa radix-4 tampoco lleva multiplicadores. Como hay la mitad de etapas, los twiddle generales solo aparecen cada dos etapas equivalentes de radix-2, lo que reduce las multiplicaciones complejas no triviales en torno al 25%.
+
+Podemos destacar al menos dos problemas de implementar el bloque con radix-4:
+- Restriccion de tamaño: radix-4 exige que $N$ sea potencia de 4, por lo que para 128 puntos hay que armar una estructura mixta `4·4·4·2`.
+- Mariposa grande y mas lenta: la mariposa de 4 entradas duplica la complejidad de sumadores frente a radix-2 (al menos 8 sumadores complejos) y tiene mayor retardo combinacional. 
+
+Por otro lado, He y Torkelson (1996) propusieron la arquitectura radix-2² que consigue exactamente la misma cantidad reducida de multiplicadores complejos que radix-4, pero conservando mariposas simples de 2 entradas (radix-2) t admitiendo cualquier potencia de 2.
+
+En lugar de fusionar dos etapas en una mariposa de 4 entradas, radix-2² mantiene las dos mariposas radix-2 por separado, pero agrupa las etapas de a pares reescribiendo los indices de tiempo ($n$) y frecuencia ($k$) asi:
+
+$$n = \frac{N}{2} n_1 + \frac{N}{4} n_2 + n_3, \qquad k = k_1 + 2k_2 + 4k_3$$
+
+Al desarrollar el exponente del factor de giro $W_N^{nk}$, ocurre algo muy conveniente entre la primera y la segunda mariposa de cada par: el facto que aparece en el medio es unicamente $$W_N^{\frac{N}{4} n_2 k_1} = (-j)^{n_2 k_1}$$
+- Entre las dos mariposas del par (etapas impares), el unico twiddle que aparece es $-j$ (o 1). Eso es una rotacion trivial que no gasta ningun multiplicador complejo, solo un intercambio real/imaginario y cambio de signo.
+- Despues del par completo queda el unico twiddle general del par,  $W_N^{n_3(k_1 + 2k_2)}$.
+
+De esta manera, solo cada dos etapas aparece un multiplicador complejo real (igual que en radix-4), pero el camino de datos sigue hecho de pequeñas y rapidas mariposas radix-2.
+
+Como $128 = 2^7$ tiene una cantidad impar de etapas, sobra una etapa que no puede emparejarse. La arquitectura del proyecto coloca esa etapa _radix-2_ suelta al principio (**R2**) y a continuación **tres pares** **radix-2²**:
+
+| Bloque                | Distancias $d$ | Qué hay entre las dos etapas | _Twiddle_ general al salir |
+| --------------------- | -------------- | ---------------------------- | -------------------------- |
+| **R2** (etapa suelta) | $64$           | —                            | $W_{128}$                  |
+| **Par 2² n.º 1**      | $32$, $16$     | $-j$ (trivial)               | $W_{64}$                   |
+| **Par 2² n.º 2**      | $8$, $4$       | $-j$ (trivial)               | $W_{16}$                   |
+| **Par 2² n.º 3**      | $2$, $1$       | $-j$ (trivial)               | Ninguno                    |
+
+Esto reduce las etapas con multiplicadores generales de **6** (en _radix-2_ clásico) a solo **3**.
+
+## 3.4 Comparacion en el proyecto (16 carriles) 
+
+| Criterio                                     | Radix-4 (`4·4·4·2`)               | Radix-2² (`2·4·4·4`)               |
+| -------------------------------------------- | --------------------------------- | ---------------------------------- |
+| **Tamaño de mariposa**                       | $4$ entradas (más grande y lenta) | $2$ entradas (más simple y rápida) |
+| **Consumo de DSP**                           | $420$ DSP (ahorra $72$ DSP)       | $492$ DSP                          |
+| **Latencia**                                 | $12$ ciclos menos                 | $+12$ ciclos respecto de _radix-4_ |
+| **Holgura temporal a** $375\text{ MHz}$      | Ajustada ($+0{,}265\text{ ns}$)   | Holgada                            |
+| **Holgura estimada a** $184{,}32\text{ MHz}$ | $+3{,}02\text{ ns}$               | $+4{,}52\text{ ns}$                |
+
+Por esa mayor holgura temporal en ambas frecuencias de reloj, el diseño se mantiene con **radix-2²**, dejando abierta la opción de evaluar _radix-4_ con el equipo si se trabaja a $184{,}32\text{ MHz}$ y se prioriza ahorrar esos $72$ DSP y $12$ ciclos de latencia.
+
+# 4. Del algoritmo al hardware
+
+En el hardware, las 128 muestras de un bloque no llegan todas en un unico instante: el circuito recibe $P = 16$ muestras por ciclo de reloj, a lo largo de $N/P=8$ ciclos. Cada una de esas 16 posiciones es un carril: una linea de datos que avanza en paralelo con las demas. En orden natural, el carril $p$ (de 0 a 15) durante el ciclo $c$ (de 0 a 7) transporta la muestra $16c+p$ del bloque.
+
+Para operar, toda la mariposa necesita tener sus dos muestras (separadas entre si una distancia $d$) en el mismo lugar y en el mismo ciclo de reloj. Con $P$ carriles en paralelo, la cantidad de etapas que deben resolverse en el tiempo es siempre $\log_2(N/P)$; para $N=128$ y $P=16$, eso sa exactamente 3 etapas en el timepo y 4 etapas por cables.
+
+Segun cuanto valga la distancia $d$ respecto de $P$, aparecen dos casos:
+
+|Distancia $d$|Dónde está la pareja|Cómo se resuelve en hardware|Tipo de etapa|
+|---|---|---|---|
+|$d \ge P$ ($64, 32, 16$)|En el **mismo carril**, pero $d/P$ **ciclos después** ($4, 2$ o $1$ ciclos)|La primera muestra se retiene en una **FIFO de** $d/P$ **ciclos** hasta que llega su pareja|**En el tiempo** (temporal)|
+|$d < P$ ($8, 4, 2, 1$)|En **otro carril**, pero en el **mismo ciclo**|Basta con **tirar un cable** desde ese otro carril hasta la entrada de la mariposa|**Por cables** (espacial)|
+En cada transformada hay 7 etapas de 8 mariposas cada una. El recorrido de punta a punta sigue esta secuencia:
+1. **Gearbox 12 -> 16:** la interfaz externa entrega 12 muestras por ciclo, y el gearbox las reacomoda para alimentar los 16 carriles en paralelo (donde el carril $p$ en el ciclo $c$ lleva la muestra $16c+p$).
+2. **FFT DIF de 128 puntos:** recorre la etapa suelta R2 seguida de los tres radix-2²:
+	- Etapas en el tiempo (etapas 1, 2 y 3): como $d \ge 16$, las muestras esperan a su pareja dentro de memorias **FIFO** (de 4, 2 y 1 ciclo, respectivamente).
+	- Etapas por cables (etapas 4, 5, 6 y 7): como $d < 16$, la pareja está disponible en el mismo ciclo en otro carril, por lo que no se usa memoria y se resuelve directamente cruzando cables.
