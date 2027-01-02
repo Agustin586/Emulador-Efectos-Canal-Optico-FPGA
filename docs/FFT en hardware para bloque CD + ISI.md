@@ -26,8 +26,7 @@ La cantidad de carriles en paralelo surgen directamente de comativbilizar el tam
 Este informe se organiza de la siguiente manera:
 - La seccion 2 explica como conviven ambas funciones de transferencia dentro del bloque.
 - La seccion 3 comienza desde la definicion de DFT y su implementacion con FFT.
-- La seccion 4 trata la implementacion prevista en hardware el algoritmo FFT.
-- La seccion 5 se centra en los recursos de la placa utilizada, con su estimacion y componentes para la implementacion del bloque.
+- La seccion 4 trata la implementacion prevista en hardware el algoritmo FFT y su costo en realcion a la RFSoC utilizada.
 
 # 2. CD e ISI en la misma multiplicacion
 
@@ -243,3 +242,104 @@ En cada transformada hay 7 etapas de 8 mariposas cada una. El recorrido de punta
 2. **FFT DIF de 128 puntos:** recorre la etapa suelta R2 seguida de los tres radix-2²:
 	- Etapas en el tiempo (etapas 1, 2 y 3): como $d \ge 16$, las muestras esperan a su pareja dentro de memorias **FIFO** (de 4, 2 y 1 ciclo, respectivamente).
 	- Etapas por cables (etapas 4, 5, 6 y 7): como $d < 16$, la pareja está disponible en el mismo ciclo en otro carril, por lo que no se usa memoria y se resuelve directamente cruzando cables.
+3. **Multiplicacion por $\bar{H}$ (CD · ISI):** la señal sale de la etapa 7 en orden bit-invertido y se multiplica punto a punto por los coeficientes combinados de dispersion cromatica e ISI.
+4. **IFFT DIT (en espejo):** realiza exactamente las mismas 7 etapas pero en sentido inverso (distancias $d = 1, 2, 4, 8, 16, 32, 64$) y devuelve la señal en el tiempo en orden natural.
+5. **Gearbox 16 -> 12:** vuelve a daptar el ancho de 16 a 12 carriles y descarla las 32 muestras de solapamiento del overlap-save.
+
+|Etapa|Bloque|Distancia $d$|Dónde está la pareja|Qué hay después|
+|---|---|---|---|---|
+|**1**|R2|$64$|Mismo carril, **4 ciclos después** (FIFO)|$W_{128}$|
+|**2**|Par 1|$32$|Mismo carril, **2 ciclos después** (FIFO)|$-j$|
+|**3**|Par 1|$16$|Mismo carril, **1 ciclo después** (FIFO)|$W_{64}$|
+|**4**|Par 2|$8$|Carril $p + 8$, mismo ciclo (cables)|$-j$|
+|**5**|Par 2|$4$|Carril $p + 4$, mismo ciclo (cables)|$W_{16}$|
+|**6**|Par 3|$2$|Carril $p + 2$, mismo ciclo (cables)|$-j$|
+|**7**|Par 3|$1$|Carril $p + 1$, mismo ciclo (cables)|**Nada:** sale en orden bit-invertido|
+
+Dentro de cada par radix-2² solo aparece una rotación trivial por $-j$ (entre las etapas 2–3, 4–5 y 6–7), mientras que los _twiddles_ generales ($W_{128}$**,** $W_{64}$**,** $W_{16}$) aparecen únicamente al salir de la R2 y entre un par y el siguiente.
+![[Pasted image 20270102003932.png]]
+
+Según qué ángulos tome el twiddle en un carril, el diseño utiliza cuatro implementaciones distintas:
+
+|Tipo|Valores|Cómo se implementa|Recurso principal|Cantidad|
+|---|---|---|---|---|
+|**Trivial**|$\pm 1, \pm j$|Intercambiar parte real e imaginaria y cambiar signos; un multiplexor (_mux_) cuando alterna entre ciclos|LUT (solo el mux)|64 con mux|
+|$W_8$|$e^{-j\pi/4} = \frac{1 - j}{\sqrt{2}}$ y variantes|Multiplicar por $1/\sqrt{2} \approx 0{,}7071$ usando sumas y desplazamientos (_shift-and-add_)|LUT|16 constantes + 8 con mux|
+|**General constante**|Un valor fijo por carril|Multiplicador complejo con el coeficiente fijo en el puerto B del DSP|3 DSP|16|
+|**General variable**|Cambia ciclo a ciclo|El mismo multiplicador, leyendo el coeficiente de una **ROM de 8 palabras** (una por ciclo)|3 DSP + ROM en LUT|116|
+
+Las cantidades corresponden al bloque completo: FFT e IFFT para las 2 polarizaciones. La sección 4.1 detalla cómo se obtienen estas cantidades y el costo de cada tipo.
+
+## 4.1 Estimación del costo de los rotadores
+
+El costo se estima en cuatro pasos: clasificar los rotadores por carril, calcular el costo de cada pieza, calibrarlo con síntesis y multiplicar por la cantidad.
+
+**Paso 1: clasificar por carril.** El carril $p$ recibe en el ciclo $c$ la muestra $16c+p$, así que cada rotador físico atiende 8 posiciones del bloque. Su tipo depende de los twiddles que ve en esos 8 ciclos:
+
+- **Solo $\pm1, \pm j$:** trivial. Si el valor es fijo, son cables; si alterna, hace falta un multiplexor.
+- **Solo múltiplos de 45°:** $W_8$, con multiplexor si alterna.
+- **Un único valor general:** constante.
+- **Varios valores, con al menos uno general:** variable, con ROM.
+
+Por ejemplo, después de la R2 el carril 1 ve $W_{128}^{0}$ durante 4 ciclos y luego $W_{128}^{1}, W_{128}^{17}, W_{128}^{33}, W_{128}^{49}$: es variable. El carril 0 ve $W_{128}^{0}, W_{128}^{16}, W_{128}^{32}, W_{128}^{48}$, todos múltiplos de 45°, y se resuelve como $W_8$ con multiplexor.
+
+|Después de la etapa|Variables|Constantes|$W_8$|Triviales con mux|Sin costo|
+|---|---|---|---|---|---|
+|1 ($W_{128}$)|15|–|1 (mux)|–|–|
+|2 ($-j$)|–|–|–|16|–|
+|3 ($W_{64}$)|14|–|1 (mux)|–|1|
+|4 ($-j$)|–|–|–|–|16|
+|5 ($W_{16}$)|–|4|4 (fijos)|–|8|
+|6 ($-j$)|–|–|–|–|16|
+|**Por transformada**|**29**|**4**|**4 + 2**|**16**|**41**|
+
+Hay rotadores variables solo donde la distancia es $d \ge 16$. En las etapas por cables, cada carril ve siempre el mismo ángulo.
+
+**Paso 2: costo de cada pieza**, con datos de $W_d = 17$ bits y coeficientes de $W_c = 12$ bits.
+
+**General (constante o variable).** El producto $(a+jb)(C+jS)$ requiere 4 multiplicaciones reales, que se reducen a 3:
+
+$$p_1 = C(a+b), \qquad p_2 = (S-C)\,a, \qquad p_3 = (C+S)\,b$$
+
+$$\text{Re} = p_1 - p_3 = aC - bS, \qquad \text{Im} = p_1 + p_2 = aS + bC$$
+
+Cada producto entra en un DSP48E2 (multiplicador de $27\times18$ bits), y $a+b$ se hace en su presumador: **3 DSP**. Las constantes $C$, $S-C$ y $C+S$ (13 bits) se calculan de antemano. El rotador variable agrega solo la ROM que las entrega en cada ciclo.
+
+**$W_8$.** Como sus partes real e imaginaria tienen igual módulo, alcanza con dos sumas y dos productos por la constante $K = 1/\sqrt2$:
+
+$$(a+jb)\,\frac{1-j}{\sqrt2} = K\,[(a+b) + j(b-a)]$$
+
+Con 12 bits, $K = 1448/2^{11}$ y $1448 = 2^{11} - 2^{9} - 2^{7} + 2^{5} + 2^{3}$. Son 5 términos, es decir, 4 sumadores por producto. Cada sumador se cuenta con $W_d + W_c - 1 = 28$ bits, a una LUT por bit:
+
+$$\text{LUT}_{W_8} = \underbrace{2(W_d+1)}_{a+b,\;b-a} + \underbrace{2\cdot 4\cdot 28}_{\text{dos productos por } K} = 36 + 224 = 260$$
+
+**Trivial con multiplexor.** Elige entre la parte real y la imaginaria, bit a bit: $2W_d = 34$ LUT. El signo lo absorbe el sumador siguiente.
+
+**Paso 3: calibrar con síntesis.** El conteo no incluye las optimizaciones de Vivado. Por eso se sintetizó e implementó cada pieza por separado (Vivado 2024.2, XCZU48DR, 375 MHz):
+
+|Pieza|LUT (conteo)|LUT (Vivado)|DSP|Margen (WNS)|
+|---|---|---|---|---|
+|General constante|0|0|3|$+1{,}196$ ns|
+|General variable, ROM de 8 palabras|24|9|3|$+1{,}119$ ns|
+|$W_8$ constante|260|190|0|$+0{,}015$ ns|
+|$W_8$ con mux|294|209|0|$-0{,}307$ ns|
+|Trivial con mux|34|sin medir|0|–|
+
+El $W_8$ con mux no cierra a 375 MHz en un solo ciclo, por lo que el modelo le suma un registro intermedio (95 FF). El proyecto trabaja a 184,32 MHz (período de 5,425 ns en lugar de 2,667 ns), así que la estimación es conservadora.
+
+**Paso 4: multiplicar por la cantidad.** Hay 4 transformadas: FFT e IFFT para cada una de las 2 polarizaciones.
+
+|Rotador|Cantidad|DSP|LUT|FF|
+|---|---|---|---|---|
+|General variable|$4\times29 = 116$|348|1044|348|
+|General constante|$4\times4 = 16$|48|0|0|
+|$W_8$ constante|$4\times4 = 16$|0|3040|537|
+|$W_8$ con mux|$4\times2 = 8$|0|1672|1018|
+|Trivial con mux|$4\times16 = 64$|0|2176|0|
+|**Total**|**220**|**396**|**7932**|**1903**|
+|**Parte del bloque de CD**||**80 %** de 492|**28 %** de 28 251|**4 %** de 50 758|
+
+Los 396 DSP son el 9,3 % de los 4272 de la placa. Los otros 96 DSP del bloque son las 32 multiplicaciones por $\bar{H}$. El costo en DSP está dominado por los rotadores variables, es decir, por los twiddles de las etapas en el tiempo.
+
+Es una estimación: suma piezas medidas por separado y no reemplaza la síntesis del bloque completo.
+
