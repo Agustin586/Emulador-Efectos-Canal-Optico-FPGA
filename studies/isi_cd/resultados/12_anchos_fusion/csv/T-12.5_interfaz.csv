@@ -1,0 +1,5 @@
+interfaz,sola (sección 3) dB,cumple,SQNR salida dB,peor caso,señal,interna dB,contra entrada sin cuantizar dB,saturaciones
+Q1.11,"60,0",False,"59,27","sin ISI; esquina D = 18, S = 0, λ = 1530 nm","X, semilla 2","61,68","59,28",0
+Q1.12,"66,0",True,"63,60",sin ISI; 200 ps/nm,"X, semilla 3","65,13","63,64",0
+Q1.13,"71,8",True,"66,00",sin ISI; 200 ps/nm,"X, semilla 1","66,67","66,08",0
+Q1.15,"87,1",True,"67,21",sin ISI; 200 ps/nm,"X, semilla 1","67,21","67,17",0

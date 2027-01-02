@@ -1177,6 +1177,19 @@ jupyter nbconvert --to notebook --execute --inplace notebooks/02_isi_generica.ip
 - **Pendiente de punto fijo:** el ruido de la FFT por radix con el H̄ fusionado (checklist).
 - **Listo cuando:** la sección 10 corre, `informe.html` está regenerado y el pytest completo pasa.
 
+**D3.5 · Notebook 12: anchos de palabra del bloque fusionado CD + ISI** (pedido de Wanda, 2027-01-02; `studies/isi_cd/notebooks/12_anchos_fusion.ipynb`, `utils_12.py` y `studies/isi_cd/tests/test_d35_utils12.py`; sin cambios en el núcleo, en `emulador-fixed` ni en archivos compartidos; sin Vivado; **no cambia ninguna decisión: las confirma Wanda**)
+- **Pregunta:** ¿alcanzan W<sub>d</sub> = 17 y W<sub>c</sub> = 12 con H̄ = H<sub>CD</sub> · H<sub>ISI</sub>? ¿Qué formato necesita H̄? ¿Limita la interfaz Q1.15?
+- **Medición:** SQNR a la salida Q1.15 contra el mismo overlap-save en flotante con la misma entrada en Q1.15. 100 casos (sin ISI y 9 perfiles × 10 CD), X e Y, 3 semillas, RMS 0,20. Criterio: ≥ 60 dB (decisión 27) y 0 saturaciones, contando también las tablas de H̄ y de twiddles.
+- **H̄ necesita 2 bits enteros:** su componente máxima es 1,397. En `<18, 1>` (el formato del núcleo) la tabla satura **sin aviso** y la SQNR cae a 14,9 dB; en `<18, 2>` da 67,2 dB sin saturaciones.
+- **17/12 cumple:** 67,2 dB en el peor caso, que es la CD sola a 200 ps/nm. El menor W<sub>d</sub> + W<sub>c</sub> que cumple es 16/11 (61,6 dB); el menor que además deja 6 dB de margen es 17/12. W<sub>d</sub> = 16 agrega un redondeo a la entrada que hoy el núcleo no admite.
+- **Q1.15 no limita:** sola da 87,1 dB. El pico de salida es 0,934.
+- **Costo (estimación por conteo):** un bit de W<sub>d</sub>, 1162 LUT y 2730 FF; un bit de W<sub>c</sub>, 219 LUT y 43 FF; ningún DSP. Con W<sub>h</sub> = 18, ×H̄ deja de entrar en 3 DSP desde W<sub>d</sub> = 19.
+- **Radix-4 4·4·4·2** (modelo de estudio de `utils_09d`, no está en `emulador-fixed`): 67,2 dB, igual que la radix-2².
+- **Resultados anteriores:** ninguno pasó el H̄ fusionado por punto fijo (E14 y el notebook 11 son en flotante; E9 a E17 y los tests usan la CD sola). No cambia ninguna conclusión. El criterio de 66 dB no figura en la guía ni en los documentos.
+- **Propuesta para `emulador-fixed`, sin aplicar:** bits enteros de H̄ como parámetro y un error o aviso si la tabla satura (notebook 12, "Para el equipo").
+- **Para confirmar (Wanda):** el formato de H̄ y si se mantiene 17/12.
+- **Listo cuando:** el notebook corre, `informe.html` y las figuras de presentación están generados y el pytest completo pasa.
+
 **D3.4 · Decisión 34 como regla de margen de pico** (decidida por Wanda, 2026-12-06; solo flotante; sin cambios en el núcleo ni en archivos compartidos)
 - **Decisión:** la 42 fija el nivel de la interfaz (RMS 0,20 por componente a la entrada de cada bloque); la 34 pasa a ser regla de margen: pico por componente ≤ 0,95 a la salida de cada bloque, en todo su rango, con ese nivel a la entrada. Si un bloque no la cumple, se informa y se decide. El pico 0,95 de los tests de `emulador-fixed` queda como estímulo de estrés de la aritmética (solo cambiaron sus docstrings).
 - **Verificación** (señal común X e Y, RMS 0,20, pico de entrada 0,5583; `ChromaticDispersion` (128, 32) e `ISI` en modo hardware; cascada con 200 ps/nm y con la esquina de mayor CD, en los dos órdenes, de la que se informa el peor):
@@ -1390,8 +1403,9 @@ Cada casilla es una tarea atómica: un commit y un push (ver §3.0). Se marca en
 - [x] D3.1j · Notebook 11: sin el barrido de alcance en CD (sección 3c, T-11.3c); la sección 9 informa el error en el rango nominal de 0 a 200 ps/nm
 - [x] D3.1k · Notebook 11: radix de la FFT del bloque fusionado (sección 10, T-11.10, T-11.10b): la fusión usa la misma FFT y no cambia la comparación de E17; sigue radix-2² (decisión 38), con radix-4 4·4·4·2 como propuesta
 - [x] D3.1l · Notebook 11, "Para el equipo": W<sub>c</sub> = 12 es el ancho de los rotadores y H̄ tiene el suyo (W<sub>h</sub> = 18); ninguno está verificado con el H̄ fusionado
+- [x] D3.5 · Notebook 12: anchos de palabra del bloque fusionado: 17/12 cumple (67,2 dB) y H̄ necesita 2 bits enteros, `<18, 2>` (con `<18, 1>`, 14,9 dB); falta confirmar las decisiones
 - [ ] Etapa de punto fijo: mover `fixed_out`, `radix_fixed` y `golden_fixed` de `studies/isi_cd/notebooks/utils_10.py` a `emulador-fixed` (con el test de la decisión 42)
-- [ ] Etapa de punto fijo: ruido de cuantización de la FFT por radix (dónde redondea cada una) contra la atenuación que suma la ISI en H̄; verificar W<sub>c</sub> = 12 (rotadores) y el ancho de H̄ (W<sub>h</sub> = 18 en `CdFixedConfig`) con el H̄ fusionado (D3.1k)
+- [ ] Etapa de punto fijo: ruido de cuantización de la FFT por radix (dónde redondea cada una) contra la atenuación que suma la ISI en H̄; verificar W<sub>c</sub> = 12 (rotadores) y el ancho de H̄ (W<sub>h</sub> = 18 en `CdFixedConfig`) con el H̄ fusionado (D3.1k) — medido en D3.5; falta que Wanda confirme las decisiones
 - [x] D3.2k · E20.4 y E20.7 sin compensador: EVM contra la CD ideal (criterio 4 de la decisión 43), tabla con 6 decimales; las 7 (L, V) son equivalentes
 - [x] D3.2j · Notebook 10 como fuente (se edita directamente); utils de punto fijo de `utils_10` documentadas
 - [x] D3.2i · Notebook 10 sin punto fijo (E20.1, E20.6 y E20.7 solo en flotante)

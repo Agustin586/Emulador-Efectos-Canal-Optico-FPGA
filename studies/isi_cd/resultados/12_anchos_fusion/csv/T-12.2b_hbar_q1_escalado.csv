@@ -1,0 +1,5 @@
+"compensación de H̄ en <18, 1>",hardware que agrega,SQNR salida dB,peor caso,señal,interna dB,contra entrada sin cuantizar dB,saturaciones
+×2 en el redondeo del producto,"ninguno: es correr la coma; da los mismos bits que <18, 2>","67,21",sin ISI; 200 ps/nm,"X, semilla 1","67,21","67,17",0
+un desplazamiento menos en la primera etapa de la IFFT que desplaza,ninguno: cambia el vector s_i que carga el host,"67,21",sin ISI; 200 ps/nm,"X, semilla 1","67,21","67,17",0
+×2 a la salida,ninguno: corrimiento fijo a la salida,"64,87",sin ISI; 200 ps/nm,"X, semilla 1","64,87","64,85",0
+"H̄/g con g = máx. componente, y ×g a la salida","48 productos reales por ciclo (48 DSP, estimado: 12 muestras × 2 componentes × 2 pol.) y g por perfil","66,66","Butterworth, B = 0,3; esquina D = 0, S = 0,092, λ = 1310 nm","Y, semilla 1","66,70","66,63",0

@@ -1,0 +1,37 @@
+perfil,CD ps/nm,SQNR dB,caso,saturaciones
+CD sola,0,67.85655080829935,sin ISI; 0 ps/nm,0
+CD sola,25,67.4890875369498,sin ISI; 25 ps/nm,0
+CD sola,50,67.46864573672526,sin ISI; 50 ps/nm,0
+CD sola,75,67.40743941324311,sin ISI; 75 ps/nm,0
+CD sola,100,67.36294653546616,sin ISI; 100 ps/nm,0
+CD sola,125,67.31586644669196,sin ISI; 125 ps/nm,0
+CD sola,150,67.26742085524552,sin ISI; 150 ps/nm,0
+CD sola,175,67.23278013096196,sin ISI; 175 ps/nm,0
+CD sola,200,67.20833258526217,sin ISI; 200 ps/nm,0
+gaussiano,0,67.76501960705464,"gaussiano, B = 0,5; 0 ps/nm",0
+gaussiano,25,67.74401793531389,"gaussiano, B = 0,5; 25 ps/nm",0
+gaussiano,50,67.72037639780756,"gaussiano, B = 0,5; 50 ps/nm",0
+gaussiano,75,67.66905196501511,"gaussiano, B = 0,5; 75 ps/nm",0
+gaussiano,100,67.63757239003515,"gaussiano, B = 0,5; 100 ps/nm",0
+gaussiano,125,67.56648233733002,"gaussiano, B = 0,5; 125 ps/nm",0
+gaussiano,150,67.53963315627936,"gaussiano, B = 0,5; 150 ps/nm",0
+gaussiano,175,67.50114109480917,"gaussiano, B = 0,5; 175 ps/nm",0
+gaussiano,200,67.45519570429595,"gaussiano, B = 0,5; 200 ps/nm",0
+Bessel,0,67.37320841222613,"Bessel, B = 0,4; 0 ps/nm",0
+Bessel,25,67.35570458873374,"Bessel, B = 0,4; 25 ps/nm",0
+Bessel,50,67.3325516312968,"Bessel, B = 0,4; 50 ps/nm",0
+Bessel,75,67.30552522158493,"Bessel, B = 0,4; 75 ps/nm",0
+Bessel,100,67.30295692880945,"Bessel, B = 0,4; 100 ps/nm",0
+Bessel,125,67.28432374372422,"Bessel, B = 0,4; 125 ps/nm",0
+Bessel,150,67.27635270551488,"Bessel, B = 0,4; 150 ps/nm",0
+Bessel,175,67.30214854516163,"Bessel, B = 0,4; 175 ps/nm",0
+Bessel,200,67.3213418131819,"Bessel, B = 0,4; 200 ps/nm",0
+Butterworth,0,67.45907343549815,"Butterworth, B = 0,3; 0 ps/nm",0
+Butterworth,25,67.50245515913284,"Butterworth, B = 0,3; 25 ps/nm",0
+Butterworth,50,67.48105083290292,"Butterworth, B = 0,3; 50 ps/nm",0
+Butterworth,75,67.53668913400585,"Butterworth, B = 0,3; 75 ps/nm",0
+Butterworth,100,67.56624880489922,"Butterworth, B = 0,5; 100 ps/nm",0
+Butterworth,125,67.52516969994817,"Butterworth, B = 0,5; 125 ps/nm",0
+Butterworth,150,67.52183599756758,"Butterworth, B = 0,5; 150 ps/nm",0
+Butterworth,175,67.50934817811125,"Butterworth, B = 0,5; 175 ps/nm",0
+Butterworth,200,67.48924559890233,"Butterworth, B = 0,5; 200 ps/nm",0

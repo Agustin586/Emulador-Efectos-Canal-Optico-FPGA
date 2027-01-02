@@ -1,0 +1,5 @@
+W_d/W_c,cumple 60 dB,margen sobre 60 dB,SQNR salida dB,peor caso,señal,interna dB,contra entrada sin cuantizar dB,saturaciones,ahorro LUT,ahorro FF,ahorro DSP,"LUT del redondeo de entrada (cota, sin descontar)"
+17/12 (vigente),True,"7,2","67,21",sin ISI; 200 ps/nm,"X, semilla 1","67,21","67,17",0,0,0,0,0
+16/12,True,"3,3","63,28",sin ISI; 200 ps/nm,"X, semilla 1","63,28","63,26",0,1162,2730,0,720
+17/11,True,"3,8","63,80","sin ISI; esquina D = 18, S = 0,092, λ = 1565 nm","X, semilla 3","63,80","63,78",0,219,43,0,0
+16/11,True,"1,6","61,56",sin ISI; 200 ps/nm,"Y, semilla 3","61,56","61,55",0,1381,2773,0,720

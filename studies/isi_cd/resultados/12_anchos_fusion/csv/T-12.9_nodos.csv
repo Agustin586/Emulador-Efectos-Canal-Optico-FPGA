@@ -1,0 +1,8 @@
+nodo,formato,redondeo,SQNR sola dB
+entrada,"Q1.15 = <16, 1>","AC_RND_CONV, AC_SAT","87,1 (entrada exacta en la referencia; es el redondeo de la salida)"
+datos: mariposas,"Q2.15 = <17, 2>","AC_RND_CONV por mariposa, AC_SAT","70,4 (todos los redondeos internos juntos)"
+datos: salida de rotadores y de ×H̄,"Q2.15 = <17, 2>","AC_RND por componente, AC_SAT",incluida en la fila anterior
+twiddles,"Q1.11 = <12, 1>","AC_RND, AC_SAT","69,8"
+H̄,"Q2.16 = <18, 2> (**hoy <18, 1>**)","AC_RND, AC_SAT","103,9"
+salida,"Q1.15 = <16, 1>","AC_RND_CONV, AC_SAT","87,1"
+**bloque completo**,—,—,"**67,2** (sin ISI; 200 ps/nm)"

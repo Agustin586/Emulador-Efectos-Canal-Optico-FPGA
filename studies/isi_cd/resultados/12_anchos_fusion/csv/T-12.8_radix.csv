@@ -1,0 +1,6 @@
+perfil,radix-2² dB,peor caso radix-2²,radix-4 dB,peor caso radix-4,saturaciones (2² / 4)
+CD sola,"67,21",sin ISI; 200 ps/nm,"67,22",sin ISI; 200 ps/nm,0 / 0
+gaussiano,"67,46","gaussiano, B = 0,5; 200 ps/nm","67,51","gaussiano, B = 0,5; 200 ps/nm",0 / 0
+Bessel,"67,28","Bessel, B = 0,4; esquina D = 18, S = 0, λ = 1530 nm","67,36","Bessel, B = 0,4; esquina D = 18, S = 0, λ = 1530 nm",0 / 0
+Butterworth,"67,46","Butterworth, B = 0,3; 0 ps/nm","67,52","Butterworth, B = 0,5; 200 ps/nm",0 / 0
+**todos**,"67,21",sin ISI; 200 ps/nm,"67,22",sin ISI; 200 ps/nm,0 / 0

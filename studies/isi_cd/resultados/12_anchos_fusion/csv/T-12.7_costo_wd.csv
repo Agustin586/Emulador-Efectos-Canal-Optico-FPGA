@@ -1,0 +1,8 @@
+W_d,DSP,LUT,FF,base
+14,492,24765,42568,estimación por conteo
+15,492,25927,45298,estimación por conteo
+16,492,27089,48028,estimación por conteo
+17,492,28251,50758,calibrado
+18,492,29413,53488,estimación por conteo
+19,492,30575,56218,estimación por conteo; faltan DSP: ×H̄ de 18 bits no entra en 3
+20,492,31737,58948,estimación por conteo; faltan DSP: ×H̄ de 18 bits no entra en 3

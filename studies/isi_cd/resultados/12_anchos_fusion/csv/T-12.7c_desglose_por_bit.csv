@@ -1,0 +1,10 @@
+parte,DSP,LUT,FF,"+1 bit de W_d, LUT","+1 bit de W_d, FF","+1 bit de W_c, LUT","+1 bit de W_c, FF"
+mariposas,0,15279,15023,849,884,0,0
+rotadores variables (ROM),348,1044,348,0,0,80,27
+rotadores constantes,48,0,0,0,0,0,0
+W8 en LUT,0,4712,1554,185,79,139,16
+triviales (mux),0,2176,0,128,0,0,0
+×H̄,96,0,0,0,0,0,0
+FIFO,0,0,30046,0,1767,0,0
+"resto (reordenamientos, memoria de H̄, bypass)",0,5040,3787,0,0,0,0
+**total**,492,28251,50758,1162,2730,219,43
